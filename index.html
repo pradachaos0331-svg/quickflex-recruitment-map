@@ -236,14 +236,12 @@
       status.textContent = `${statusText} · ${nextJobs.length}건 반영됨`;
     }
     async function loadPublicExcel() {
-      try {
-        const response = await fetch(`./data/jobs.xlsx?cache=${Date.now()}`, { cache:"no-store" });
-        if (!response.ok) return;
-        const workbook = XLSX.read(await response.arrayBuffer(), { type:"array" });
-        applyJobs(workbookToJobs(workbook), "공개 엑셀 목록");
-      } catch {
-        // 공개 엑셀 파일이 없으면 기본 목록을 계속 표시합니다.
-      }
+      const response = await fetch(`./data/jobs.xlsx?cache=${Date.now()}`, { cache:"no-store" });
+      if (response.status === 404) return false;
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const workbook = XLSX.read(await response.arrayBuffer(), { type:"array" });
+      applyJobs(workbookToJobs(workbook), "공개 엑셀 목록");
+      return true;
     }
     document.getElementById("excelFile").addEventListener("change", async event => {
       const file = event.target.files[0];
@@ -264,7 +262,7 @@
       localStorage.removeItem("quickflex-jobs");
       document.getElementById("excelFile").value = "";
       applyJobs(defaultJobs, "기본 구인 목록");
-      loadPublicExcel();
+      initializeJobs();
     });
     document.getElementById("downloadTemplate").addEventListener("click", () => {
       const rows = [
@@ -294,18 +292,31 @@
         marker.classList.toggle("muted", region !== "전체" && marker.dataset.province !== region || selectedPlace && !active);
       });
     }
-    const savedJobs = localStorage.getItem("quickflex-jobs");
-    if (savedJobs) {
+    async function initializeJobs() {
+      let publicLoadError = null;
       try {
-        applyJobs(JSON.parse(savedJobs), "업로드된 엑셀 미리보기");
-      } catch {
-        localStorage.removeItem("quickflex-jobs");
+        if (await loadPublicExcel()) return;
+      } catch (error) {
+        publicLoadError = error;
+      }
+      const savedJobs = localStorage.getItem("quickflex-jobs");
+      if (savedJobs) {
+        try {
+          applyJobs(JSON.parse(savedJobs), "업로드된 엑셀 미리보기");
+        } catch {
+          localStorage.removeItem("quickflex-jobs");
+          refreshMapAndFilters();
+        }
+      } else {
         refreshMapAndFilters();
       }
-    } else {
-      refreshMapAndFilters();
-      loadPublicExcel();
+      if (publicLoadError) {
+        const status = document.getElementById("excelStatus");
+        status.classList.add("error");
+        status.textContent = `공개 엑셀 불러오기 실패: ${publicLoadError.message}`;
+      }
     }
+    initializeJobs();
   </script>
 </body>
 </html>
