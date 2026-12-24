@@ -33,6 +33,11 @@
     .map-legend span { display:inline-block; width:11px; height:11px; margin-right:5px; background:#dc2626; border:2px solid #fff; border-radius:50%; vertical-align:-1px; box-shadow:0 0 0 1px #dc2626; }
     .map-source { margin-top:10px; color:#94a3b8; font-size:10px; }
     .map-source a { color:inherit; }
+    .excel-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px; }
+    .excel-toolbar input { max-width:220px; }
+    .excel-button { border:1px solid #94a3b8; background:white; border-radius:8px; padding:7px 10px; cursor:pointer; }
+    .excel-status { width:100%; min-height:16px; color:#64748b; font-size:12px; }
+    .excel-status.error { color:#dc2626; }
     .job { border-bottom:1px solid var(--line); padding:12px 0; }
     .job:last-child { border-bottom:0; }
     .loc { background:var(--navy); color:white; padding:3px 8px; border-radius:4px; font-size:13px; font-weight:bold; }
@@ -58,14 +63,21 @@
       <p class="map-source">행정구역 경계·위치: <a href="https://github.com/southkorea/southkorea-maps" target="_blank" rel="noopener noreferrer">South Korea Maps</a> (KOSTAT 기반)</p>
     </section>
     <section class="panel">
+      <div class="excel-toolbar">
+        <input class="excel-button" id="excelFile" type="file" accept=".xlsx,.xls">
+        <button class="excel-button" id="downloadTemplate" type="button">엑셀 양식 다운로드</button>
+        <button class="excel-button" id="clearExcel" type="button">업로드 취소</button>
+        <div class="excel-status" id="excelStatus">기본 구인 목록을 표시합니다.</div>
+      </div>
       <div class="toolbar" id="filters"></div>
       <h2 id="header">전체 지역 구인 목록</h2>
       <div id="list"></div>
     </section>
   </main>
   <script src="./korea-map-data.js"></script>
+  <script src="./vendor/xlsx.full.min.js"></script>
   <script>
-    const jobs = [
+    const defaultJobs = [
       ["서울","강서","주간","강서1 캠프 주간 고정 기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47805"],
       ["서울","강서","주간","경인(시흥1,인천8,강서1) 주간 백업 기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47803"],
       ["서울","송파","야간","HI로지스틱스 (송파3,안양1) 야간 / F3 구합니다.","https://cafe.naver.com/f-e/cafes/31353120/articles/47818"],
@@ -100,35 +112,39 @@
       ["경북","영주","야간","[쿠팡 영주캠프] 야간 고정·백업 기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47824"],
       ["전남","여수","야간","여수1,3캠프 야간 기사님 모집합니다","https://cafe.naver.com/f-e/cafes/31353120/articles/47802"]
     ];
+    let jobs = defaultJobs;
     let region = "전체";
     let selectedPlace = null;
     const mapEl = document.getElementById("koreaMap");
-    const placeCounts = new Map();
-    jobs.forEach(job => {
-      const key = `${job[0]}|${job[1]}`;
-      placeCounts.set(key, (placeCounts.get(key) || 0) + 1);
-    });
-    const regionCounts = new Map();
-    jobs.forEach(job => regionCounts.set(job[0], (regionCounts.get(job[0]) || 0) + 1));
-    mapEl.innerHTML = koreaMapData.regions.map(item =>
-      `<g class="map-region" data-region="${item.name}" tabindex="0" role="button" aria-label="${item.name} 지역 구인글 ${regionCounts.get(item.name) || 0}건">
-        <path d="${item.path}" fill-rule="evenodd"><title>${item.name} ${regionCounts.get(item.name) || 0}건</title></path>
-      </g>`
-    ).join("") + Array.from(placeCounts, ([key, count]) => {
-      const point = koreaMapData.places[key];
-      if (!point) return "";
-      const [province, district] = key.split("|");
-      const title = district === "공고게재시" ? `${province} · 상세 위치 미상` : `${province} · ${district}`;
-      return `<g class="map-marker" data-province="${province}" data-district="${district}" tabindex="0" role="button" aria-label="${title} 구인글 ${count}건">
-        <circle cx="${point[0]}" cy="${point[1]}" r="9"></circle>
-        <text x="${point[0]}" y="${point[1]}">${count}</text>
-        <title>${title} · ${count}건</title>
-      </g>`;
-    }).join("");
-    const regions = ["전체", ...new Set(jobs.map(job => job[0]))];
-    document.getElementById("filters").innerHTML = regions.map(name =>
-      `<button class="filter${name === region ? " active" : ""}" data-region="${name}">${name}</button>`
-    ).join("");
+    function refreshMapAndFilters() {
+      const placeCounts = new Map();
+      const regionCounts = new Map();
+      jobs.forEach(job => {
+        const key = `${job[0]}|${job[1]}`;
+        placeCounts.set(key, (placeCounts.get(key) || 0) + 1);
+        regionCounts.set(job[0], (regionCounts.get(job[0]) || 0) + 1);
+      });
+      mapEl.innerHTML = koreaMapData.regions.map(item =>
+        `<g class="map-region" data-region="${item.name}" tabindex="0" role="button" aria-label="${item.name} 지역 구인글 ${regionCounts.get(item.name) || 0}건">
+          <path d="${item.path}" fill-rule="evenodd"><title>${item.name} ${regionCounts.get(item.name) || 0}건</title></path>
+        </g>`
+      ).join("") + Array.from(placeCounts, ([key, count]) => {
+        const point = koreaMapData.places[key];
+        if (!point) return "";
+        const [province, district] = key.split("|");
+        const title = district === "공고게재시" ? `${province} · 상세 위치 미상` : `${province} · ${district}`;
+        return `<g class="map-marker" data-province="${province}" data-district="${district}" tabindex="0" role="button" aria-label="${title} 구인글 ${count}건">
+          <circle cx="${point[0]}" cy="${point[1]}" r="9"></circle>
+          <text x="${point[0]}" y="${point[1]}">${count}</text>
+          <title>${title} · ${count}건</title>
+        </g>`;
+      }).join("");
+      const regions = ["전체", ...new Set(jobs.map(job => job[0]))];
+      document.getElementById("filters").innerHTML = regions.map(name =>
+        `<button class="filter${name === region ? " active" : ""}" data-region="${name}">${name}</button>`
+      ).join("");
+      render();
+    }
     document.getElementById("filters").addEventListener("click", event => {
       const button = event.target.closest("[data-region]");
       if (!button) return;
@@ -158,15 +174,117 @@
       event.preventDefault();
       target.dispatchEvent(new MouseEvent("click", { bubbles:true }));
     });
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+      })[char]);
+    }
+    function safeUrl(value) {
+      try {
+        const url = new URL(value, location.href);
+        return ["http:", "https:"].includes(url.protocol) ? url.href : "#";
+      } catch {
+        return "#";
+      }
+    }
+    function normalizeProvince(value) {
+      const text = String(value || "").trim();
+      return ({
+        "서울특별시":"서울", "부산광역시":"부산", "대구광역시":"대구",
+        "인천광역시":"인천", "광주광역시":"광주", "대전광역시":"대전",
+        "울산광역시":"울산", "세종특별자치시":"세종",
+        "경기도":"경기", "강원도":"강원", "강원특별자치도":"강원",
+        "충청북도":"충북", "충청남도":"충남", "전라북도":"전북",
+        "전북특별자치도":"전북", "전라남도":"전남", "경상북도":"경북",
+        "경상남도":"경남", "제주특별자치도":"제주"
+      })[text] || text;
+    }
+    function normalizeDistrict(value) {
+      const text = String(value || "").trim();
+      if (!text || text === "전체") return "공고게재시";
+      return text.replace(/(특별시|광역시|자치시|특별자치도|특별자치시|시|군|구)$/u, "");
+    }
+    function excelRowToJob(row) {
+      const getValue = (...names) => {
+        for (const name of names) {
+          if (Object.prototype.hasOwnProperty.call(row, name)) return row[name];
+          const found = Object.keys(row).find(key => key.replace(/\s+/g, "") === name.replace(/\s+/g, ""));
+          if (found) return row[found];
+        }
+        return "";
+      };
+      const province = normalizeProvince(getValue("시도", "지역", "province"));
+      const district = normalizeDistrict(getValue("시군구", "지역구", "district"));
+      const shift = String(getValue("근무형태", "근무", "교대", "shift") || "").trim() || "주간";
+      const title = String(getValue("구인글", "제목", "공고", "title") || "").trim();
+      const url = String(getValue("링크", "URL", "url", "주소") || "").trim();
+      return province && title && url ? [province, district, shift, title, url] : null;
+    }
+    function workbookToJobs(workbook) {
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval:"" });
+      return rows.map(excelRowToJob).filter(Boolean);
+    }
+    function applyJobs(nextJobs, statusText) {
+      if (!nextJobs.length) throw new Error("엑셀에 구인글 데이터가 없습니다.");
+      jobs = nextJobs;
+      region = "전체";
+      selectedPlace = null;
+      refreshMapAndFilters();
+      const status = document.getElementById("excelStatus");
+      status.classList.remove("error");
+      status.textContent = `${statusText} · ${nextJobs.length}건 반영됨`;
+    }
+    async function loadPublicExcel() {
+      try {
+        const response = await fetch(`./data/jobs.xlsx?cache=${Date.now()}`, { cache:"no-store" });
+        if (!response.ok) return;
+        const workbook = XLSX.read(await response.arrayBuffer(), { type:"array" });
+        applyJobs(workbookToJobs(workbook), "공개 엑셀 목록");
+      } catch {
+        // 공개 엑셀 파일이 없으면 기본 목록을 계속 표시합니다.
+      }
+    }
+    document.getElementById("excelFile").addEventListener("change", async event => {
+      const file = event.target.files[0];
+      const status = document.getElementById("excelStatus");
+      if (!file) return;
+      try {
+        const workbook = XLSX.read(await file.arrayBuffer(), { type:"array" });
+        const nextJobs = workbookToJobs(workbook);
+        applyJobs(nextJobs, "업로드된 엑셀 미리보기");
+        localStorage.setItem("quickflex-jobs", JSON.stringify(nextJobs));
+        status.textContent = `업로드된 엑셀 미리보기 · ${nextJobs.length}건 반영됨 (이 브라우저에 저장됨)`;
+      } catch (error) {
+        status.classList.add("error");
+        status.textContent = `엑셀 업로드 실패: ${error.message}`;
+      }
+    });
+    document.getElementById("clearExcel").addEventListener("click", () => {
+      localStorage.removeItem("quickflex-jobs");
+      document.getElementById("excelFile").value = "";
+      applyJobs(defaultJobs, "기본 구인 목록");
+      loadPublicExcel();
+    });
+    document.getElementById("downloadTemplate").addEventListener("click", () => {
+      const rows = [
+        ["시도","시군구","근무형태","구인글","링크"],
+        ["서울","강서","주간","예시 구인글","https://example.com"]
+      ];
+      const worksheet = XLSX.utils.aoa_to_sheet(rows);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "구인목록");
+      XLSX.writeFile(workbook, "구인목록_양식.xlsx");
+    });
     function render() {
       const regionalJobs = region === "전체" ? jobs : jobs.filter(job => job[0] === region);
       const filtered = selectedPlace ? regionalJobs.filter(job => job[1] === selectedPlace) : regionalJobs;
       document.getElementById("header").textContent = `${region}${selectedPlace ? ` · ${selectedPlace === "공고게재시" ? "상세 위치 미상" : selectedPlace}` : ""} 지역 구인 목록 (${filtered.length}건)`;
       document.getElementById("list").innerHTML = filtered.map(([province, district, shift, title, url]) =>
         `<article class="job">
-          <span class="loc">${province} · ${district}</span>
-          <span class="shift ${shift.includes("야간") ? "night" : ""}">[${shift}]</span>
-          <a href="${url}" target="_blank" rel="noopener noreferrer">${title}</a>
+          <span class="loc">${escapeHtml(province)} · ${escapeHtml(district)}</span>
+          <span class="shift ${String(shift).includes("야간") ? "night" : ""}">[${escapeHtml(shift)}]</span>
+          <a href="${escapeHtml(safeUrl(url))}" target="_blank" rel="noopener noreferrer">${escapeHtml(title)}</a>
         </article>`
       ).join("");
       mapEl.querySelectorAll(".map-region").forEach(area => area.classList.toggle("active", area.dataset.region === region));
@@ -176,7 +294,18 @@
         marker.classList.toggle("muted", region !== "전체" && marker.dataset.province !== region || selectedPlace && !active);
       });
     }
-    render();
+    const savedJobs = localStorage.getItem("quickflex-jobs");
+    if (savedJobs) {
+      try {
+        applyJobs(JSON.parse(savedJobs), "업로드된 엑셀 미리보기");
+      } catch {
+        localStorage.removeItem("quickflex-jobs");
+        refreshMapAndFilters();
+      }
+    } else {
+      refreshMapAndFilters();
+      loadPublicExcel();
+    }
   </script>
 </body>
 </html>
