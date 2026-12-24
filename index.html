@@ -108,9 +108,17 @@ function selectRegion(region) {
   document.getElementById("listHeader").innerText = `${region} 지역 구인 목록 (${filtered.length}건)`;
   document.getElementById("jobList").innerHTML = filtered.length ? filtered.map(j => {
     const sColor = j["주야간"].includes("주간") ? "#1d4ed8" : (j["주야간"].includes("야간") ? "#dc2626" : "#475569");
-    return `<div class="job-card"><span class="badge-loc">${j["시_도"]} · ${j["시_군_구"]}</span> <span class="badge-shift" style="color:${sColor}">[${j["주야간"]}]</span><br><a class="job-title" href="${j["링크"]}" target="_blank">${j["제목"]}</a></div>`;
+    return `<div class="job-card"><span class="badge-loc">${j["시_도"]} · ${j["시_군_구"]}</span> <span class="badge-shift" style="color:${sColor}">[${j["주야간"]}]</span><br><a class="job-title" href="${j["링크"]}" target="_blank" rel="noopener noreferrer">${j["제목"]}</a></div>`;
   }).join("") : "<p style='color:#64748b;'>해당 지역에 등록된 구인글이 없습니다.</p>";
 }
+document.getElementById("jobList").addEventListener("click", event => {
+  const link = event.target instanceof Element ? event.target.closest("a.job-title") : null;
+  if (!link || !window.matchMedia("(max-width: 768px)").matches) return;
+  event.preventDefault();
+  const mobileUrl = new URL(link.href);
+  if (mobileUrl.hostname === "cafe.naver.com") mobileUrl.hostname = "m.cafe.naver.com";
+  window.location.assign(mobileUrl.href);
+});
 selectRegion("전체");
 </script>
 </body>
