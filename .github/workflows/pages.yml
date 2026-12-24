@@ -27,6 +27,8 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Ensure mobile job-link behavior
+        run: python3 .github/scripts/ensure_mobile_job_links.py index.html
       - name: Upload dashboard
         uses: actions/upload-pages-artifact@v3
         with:

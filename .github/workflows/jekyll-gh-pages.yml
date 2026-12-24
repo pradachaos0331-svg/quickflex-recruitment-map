@@ -35,6 +35,8 @@ jobs:
         with:
           source: ./
           destination: ./_site
+      - name: Ensure mobile job-link behavior
+        run: python3 .github/scripts/ensure_mobile_job_links.py _site/index.html
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
 

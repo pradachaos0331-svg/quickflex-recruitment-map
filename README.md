@@ -9,4 +9,6 @@
 
 모든 방문자에게도 같은 엑셀을 공개하려면 파일 이름을 `jobs.xlsx`로 지정해 저장소의 `data/` 폴더에 업로드하고 `main` 브랜치에 커밋하세요. GitHub Actions가 사이트를 자동 배포하고, 페이지를 새로 열면 이 공개 엑셀이 브라우저 미리보기보다 우선 적용됩니다. 별도의 서버나 로그인 계정은 필요하지 않습니다.
 
-지도 모양은 `korea-map-data.js`에 분리되어 있어 구인 엑셀을 바꿔도 달라지지 않습니다. HTML 페이지를 교체할 때도 `index.html`에서 이 파일을 불러오는 `<script src="korea-map-data.js"></script>` 줄을 유지하고, 지도 데이터를 바꾸려는 경우가 아니라면 `korea-map-data.js`는 교체하지 마세요. `main`에 반영되면 동일하게 자동 배포됩니다.
+지도 모양은 `korea-map-data.js`에 분리되어 있어 구인 엑셀을 바꿔도 달라지지 않습니다. HTML 페이지를 교체할 때도 `index.html`에서 이 파일을 불러오는 `<script src="korea-map-data.js"></script>` 줄을 유지하고, 지도 데이터를 바꾸려는 경우가 아니라면 `korea-map-data.js`는 교체하지 마세요.
+
+모바일 구인글 링크 기능은 `mobile-job-links.js`에 분리되어 있습니다. Pages 배포 시 `index.html`에 이 스크립트가 없으면 Actions가 자동으로 추가하므로, `index.html` 파일을 업로드해도 PC/모바일 링크 동작이 유지됩니다. 새 HTML에서도 구인글 링크는 `#jobList` 안에 두거나 `job-title` 클래스를 유지하세요.

@@ -111,19 +111,8 @@ function selectRegion(region) {
     return `<div class="job-card"><span class="badge-loc">${j["시_도"]} · ${j["시_군_구"]}</span> <span class="badge-shift" style="color:${sColor}">[${j["주야간"]}]</span><br><a class="job-title" href="${j["링크"]}" target="_blank" rel="noopener noreferrer">${j["제목"]}</a></div>`;
   }).join("") : "<p style='color:#64748b;'>해당 지역에 등록된 구인글이 없습니다.</p>";
 }
-document.getElementById("jobList").addEventListener("click", event => {
-  const link = event.target instanceof Element ? event.target.closest("a.job-title") : null;
-  if (!link || !window.matchMedia("(max-width: 768px)").matches) return;
-  event.preventDefault();
-  const mobileUrl = new URL(link.href);
-  if (mobileUrl.hostname === "cafe.naver.com") {
-    const articlePath = mobileUrl.pathname.match(/^\/f-e\/cafes\/(\d+)\/articles\/(\d+)\/?$/);
-    mobileUrl.hostname = "m.cafe.naver.com";
-    if (articlePath) mobileUrl.pathname = `/ca-fe/web/cafes/${articlePath[1]}/articles/${articlePath[2]}`;
-  }
-  window.location.assign(mobileUrl.href);
-});
 selectRegion("전체");
 </script>
+<script src="mobile-job-links.js"></script>
 </body>
 </html>
