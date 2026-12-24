@@ -116,7 +116,11 @@ document.getElementById("jobList").addEventListener("click", event => {
   if (!link || !window.matchMedia("(max-width: 768px)").matches) return;
   event.preventDefault();
   const mobileUrl = new URL(link.href);
-  if (mobileUrl.hostname === "cafe.naver.com") mobileUrl.hostname = "m.cafe.naver.com";
+  if (mobileUrl.hostname === "cafe.naver.com") {
+    const articlePath = mobileUrl.pathname.match(/^\/f-e\/cafes\/(\d+)\/articles\/(\d+)\/?$/);
+    mobileUrl.hostname = "m.cafe.naver.com";
+    if (articlePath) mobileUrl.pathname = `/ca-fe/web/cafes/${articlePath[1]}/articles/${articlePath[2]}`;
+  }
   window.location.assign(mobileUrl.href);
 });
 selectRegion("전체");
