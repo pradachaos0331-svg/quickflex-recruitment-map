@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>쿠팡 퀵플렉스 전국 구인 지도</title>
+  <style>
+    :root { --navy:#0f172a; --blue:#1d4ed8; --sky:#38bdf8; --red:#dc2626; --line:#e2e8f0; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:"Malgun Gothic",sans-serif; background:#f8fafc; color:#1e293b; }
+    .banner { background:linear-gradient(135deg,var(--navy),#1e3a8a); color:white; text-align:center; padding:16px 20px; }
+    .banner strong { display:block; font-size:17px; }
+    .banner small { display:block; margin:3px 0 8px; color:#cbd5e1; }
+    .banner a { display:inline-block; background:var(--sky); color:var(--navy); font-weight:bold; text-decoration:none; border-radius:20px; padding:7px 16px; }
+    .container { max-width:1200px; margin:20px auto; padding:0 16px; display:grid; grid-template-columns:minmax(260px,.78fr) minmax(0,1.42fr); gap:20px; align-items:start; }
+    .toolbar { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px; }
+    .filter { border:1px solid #cbd5e1; background:white; border-radius:16px; padding:6px 12px; cursor:pointer; font-weight:bold; }
+    .filter.active { background:var(--blue); border-color:var(--blue); color:white; }
+    .panel { background:white; border-radius:14px; padding:20px; box-shadow:0 4px 12px rgba(15,23,42,.06); }
+    h2 { margin:0 0 12px; padding-bottom:8px; border-bottom:2px solid var(--navy); }
+    .map-panel { text-align:center; }
+    .map-svg { display:block; width:100%; max-width:430px; height:auto; margin:8px auto 0; overflow:visible; }
+    .map-help { margin:4px 0 0; color:#64748b; font-size:12px; line-height:1.6; }
+    .map-region { cursor:pointer; }
+    .map-region path { fill:#dbeafe; stroke:#fff; stroke-width:1.2; vector-effect:non-scaling-stroke; transition:fill .15s; }
+    .map-region:hover path, .map-region.active path { fill:#93c5fd; }
+    .map-marker { cursor:pointer; transition:opacity .15s; }
+    .map-marker circle { fill:#dc2626; stroke:#fff; stroke-width:2; vector-effect:non-scaling-stroke; }
+    .map-marker text { fill:#fff; font-size:10px; font-weight:bold; text-anchor:middle; dominant-baseline:central; pointer-events:none; }
+    .map-marker:hover circle, .map-marker.active circle { fill:#1d4ed8; }
+    .map-marker.muted { opacity:.24; }
+    .map-legend { margin-top:4px; color:#475569; font-size:12px; }
+    .map-legend span { display:inline-block; width:11px; height:11px; margin-right:5px; background:#dc2626; border:2px solid #fff; border-radius:50%; vertical-align:-1px; box-shadow:0 0 0 1px #dc2626; }
+    .map-source { margin-top:10px; color:#94a3b8; font-size:10px; }
+    .map-source a { color:inherit; }
+    .job { border-bottom:1px solid var(--line); padding:12px 0; }
+    .job:last-child { border-bottom:0; }
+    .loc { background:var(--navy); color:white; padding:3px 8px; border-radius:4px; font-size:13px; font-weight:bold; }
+    .shift { color:var(--blue); font-weight:bold; font-size:13px; margin-left:6px; }
+    .shift.night { color:var(--red); }
+    .job a { display:block; margin-top:7px; color:#0369a1; font-size:15px; font-weight:bold; text-decoration:none; line-height:1.45; }
+    .job a:hover { text-decoration:underline; }
+    @media (max-width:760px) { .container { grid-template-columns:1fr; } .map-svg { max-width:360px; } }
+  </style>
+</head>
+<body>
+  <header class="banner">
+    <strong>쿠팡파트너스연합회 공식 인증 플랫폼 '쿠픽'</strong>
+    <small>지입사기·차량강매 없는 검증된 공식 대리점 바로 확인</small>
+    <a href="https://coupick.or.kr" target="_blank" rel="noopener noreferrer">쿠픽 공식 플랫폼 바로가기</a>
+  </header>
+  <main class="container">
+    <section class="panel map-panel">
+      <h2>대한민국 구인 지도</h2>
+      <p class="map-help">마커를 누르면 해당 시·군·구의 구인글을 볼 수 있습니다.<br>표시 위치는 행정구역 중심점 기준이며, 상세 위치가 없는 공고는 시·도 중심에 표시합니다.</p>
+      <svg class="map-svg" id="koreaMap" viewBox="0 0 500 590" role="img" aria-label="대한민국 지도와 지역별 구인글 수"></svg>
+      <div class="map-legend"><span></span>마커 안 숫자는 해당 지역 공고 수</div>
+      <p class="map-source">행정구역 경계·위치: <a href="https://github.com/southkorea/southkorea-maps" target="_blank" rel="noopener noreferrer">South Korea Maps</a> (KOSTAT 기반)</p>
+    </section>
+    <section class="panel">
+      <div class="toolbar" id="filters"></div>
+      <h2 id="header">전체 지역 구인 목록</h2>
+      <div id="list"></div>
+    </section>
+  </main>
+  <script src="./korea-map-data.js"></script>
+  <script>
+    const jobs = [
+      ["서울","강서","주간","강서1 캠프 주간 고정 기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47805"],
+      ["서울","강서","주간","경인(시흥1,인천8,강서1) 주간 백업 기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47803"],
+      ["서울","송파","야간","HI로지스틱스 (송파3,안양1) 야간 / F3 구합니다.","https://cafe.naver.com/f-e/cafes/31353120/articles/47818"],
+      ["서울","송파","야간","[야간][남양주3송파2] 다산신도시로우탑 주 5일백업기사님 2분 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47807"],
+      ["서울","송파","주간","송파3 캠프 주간 백업기사님 모집합니다","https://cafe.naver.com/f-e/cafes/31353120/articles/47792"],
+      ["경기","광주","야간","[구인] 야간광주퀵플렉스 고정 팀원 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47819"],
+      ["경기","구리","주간","구리3 캠프 주간 고정 기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47796"],
+      ["경기","군포","주/야간","[구인] [쿠팡 군포캠프] 백업 기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47825"],
+      ["경기","군포","주간","[구인] 주간군포퀵플렉스 고정 팀원 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47821"],
+      ["경기","군포","주간","[차량임대가능] [군포1 캠프] 주간 고정,백업","https://cafe.naver.com/f-e/cafes/31353120/articles/47785"],
+      ["경기","남양주","야간","[야간][남양주3] 다산신도시 고정기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47811"],
+      ["경기","수원","주간","양주3, 일산3 주간 고정 모집 / 수원,화성 주간 백업 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47790"],
+      ["경기","시흥","야간","시흥1캠프 야간 고정 기사님 모집합니다","https://cafe.naver.com/f-e/cafes/31353120/articles/47800"],
+      ["경기","안성","주간","주간M안성1 퀵플렉스 고정 및 백업 팀원 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47820"],
+      ["경기","안성","주간","M안성캠프 주간 고정,백업","https://cafe.naver.com/f-e/cafes/31353120/articles/47783"],
+      ["경기","용인","야간","[용인3캠프야간] 주5일월천만원이상 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47814"],
+      ["경기","용인","야간","[용인3캠프야간] 정자동 주2일 백업기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47813"],
+      ["경기","용인","야간","[야간][동탄1] 용인아파트 고정기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47808"],
+      ["경기","용인","야간","용인2 구갈 모바일 캠프 야간 고정 기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47797"],
+      ["경기","일산","야간","일산4캠프 야간 고정 기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47806"],
+      ["경기","일산","야간","경인 야간 백업기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47801"],
+      ["경기","일산","야간","일산캠프 야간 백업기사님 모집합니다","https://cafe.naver.com/f-e/cafes/31353120/articles/47795"],
+      ["경기","일산","주간","일산4 캠프 주간 고정기사님 모집합니다","https://cafe.naver.com/f-e/cafes/31353120/articles/47793"],
+      ["경기","일산","야간","일산3, 구리1·3, 안성1 야간 고정 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47789"],
+      ["경기","평택","야간","[야간][평택1] 고덕신도시 백업기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47810"],
+      ["경기","평택","야간","[야간][평택1] 고덕신도시 아파트 고정기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47809"],
+      ["경기","평택","주간","평택주간동탄1 캠프 고정·백업 구인","https://cafe.naver.com/f-e/cafes/31353120/articles/47781"],
+      ["경기","화성","주간","화성1 주간 병점구·봉담읍 기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47782"],
+      ["인천","공고게재시","야간","인천 야간 백업 기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47798"],
+      ["인천","남동구","야간","인천6캠프 야간 고정 기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47799"],
+      ["충북","영동","주/야간","영동캠프 1회전 고정자리 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47784"],
+      ["경북","영주","야간","[쿠팡 영주캠프] 야간 고정·백업 기사님 모집","https://cafe.naver.com/f-e/cafes/31353120/articles/47824"],
+      ["전남","여수","야간","여수1,3캠프 야간 기사님 모집합니다","https://cafe.naver.com/f-e/cafes/31353120/articles/47802"]
+    ];
+    let region = "전체";
+    let selectedPlace = null;
+    const mapEl = document.getElementById("koreaMap");
+    const placeCounts = new Map();
+    jobs.forEach(job => {
+      const key = `${job[0]}|${job[1]}`;
+      placeCounts.set(key, (placeCounts.get(key) || 0) + 1);
+    });
+    const regionCounts = new Map();
+    jobs.forEach(job => regionCounts.set(job[0], (regionCounts.get(job[0]) || 0) + 1));
+    mapEl.innerHTML = koreaMapData.regions.map(item =>
+      `<g class="map-region" data-region="${item.name}" tabindex="0" role="button" aria-label="${item.name} 지역 구인글 ${regionCounts.get(item.name) || 0}건">
+        <path d="${item.path}" fill-rule="evenodd"><title>${item.name} ${regionCounts.get(item.name) || 0}건</title></path>
+      </g>`
+    ).join("") + Array.from(placeCounts, ([key, count]) => {
+      const point = koreaMapData.places[key];
+      if (!point) return "";
+      const [province, district] = key.split("|");
+      const title = district === "공고게재시" ? `${province} · 상세 위치 미상` : `${province} · ${district}`;
+      return `<g class="map-marker" data-province="${province}" data-district="${district}" tabindex="0" role="button" aria-label="${title} 구인글 ${count}건">
+        <circle cx="${point[0]}" cy="${point[1]}" r="9"></circle>
+        <text x="${point[0]}" y="${point[1]}">${count}</text>
+        <title>${title} · ${count}건</title>
+      </g>`;
+    }).join("");
+    const regions = ["전체", ...new Set(jobs.map(job => job[0]))];
+    document.getElementById("filters").innerHTML = regions.map(name =>
+      `<button class="filter${name === region ? " active" : ""}" data-region="${name}">${name}</button>`
+    ).join("");
+    document.getElementById("filters").addEventListener("click", event => {
+      const button = event.target.closest("[data-region]");
+      if (!button) return;
+      region = button.dataset.region;
+      selectedPlace = null;
+      document.querySelectorAll(".filter").forEach(el => el.classList.toggle("active", el === button));
+      render();
+    });
+    mapEl.addEventListener("click", event => {
+      const marker = event.target.closest(".map-marker");
+      if (marker) {
+        region = marker.dataset.province;
+        selectedPlace = marker.dataset.district;
+      } else {
+        const area = event.target.closest(".map-region");
+        if (!area) return;
+        region = area.dataset.region;
+        selectedPlace = null;
+      }
+      document.querySelectorAll(".filter").forEach(el => el.classList.toggle("active", el.dataset.region === region));
+      render();
+    });
+    mapEl.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const target = event.target.closest(".map-marker, .map-region");
+      if (!target) return;
+      event.preventDefault();
+      target.dispatchEvent(new MouseEvent("click", { bubbles:true }));
+    });
+    function render() {
+      const regionalJobs = region === "전체" ? jobs : jobs.filter(job => job[0] === region);
+      const filtered = selectedPlace ? regionalJobs.filter(job => job[1] === selectedPlace) : regionalJobs;
+      document.getElementById("header").textContent = `${region}${selectedPlace ? ` · ${selectedPlace === "공고게재시" ? "상세 위치 미상" : selectedPlace}` : ""} 지역 구인 목록 (${filtered.length}건)`;
+      document.getElementById("list").innerHTML = filtered.map(([province, district, shift, title, url]) =>
+        `<article class="job">
+          <span class="loc">${province} · ${district}</span>
+          <span class="shift ${shift.includes("야간") ? "night" : ""}">[${shift}]</span>
+          <a href="${url}" target="_blank" rel="noopener noreferrer">${title}</a>
+        </article>`
+      ).join("");
+      mapEl.querySelectorAll(".map-region").forEach(area => area.classList.toggle("active", area.dataset.region === region));
+      mapEl.querySelectorAll(".map-marker").forEach(marker => {
+        const active = marker.dataset.province === region && (!selectedPlace || marker.dataset.district === selectedPlace);
+        marker.classList.toggle("active", active && Boolean(selectedPlace));
+        marker.classList.toggle("muted", region !== "전체" && marker.dataset.province !== region || selectedPlace && !active);
+      });
+    }
+    render();
+  </script>
+</body>
+</html>
