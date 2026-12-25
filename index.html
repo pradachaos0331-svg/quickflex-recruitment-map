@@ -9,7 +9,8 @@
   .top-banner { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; padding: 16px 20px; text-align: center; }
   .top-banner a { display: inline-block; margin-top: 8px; background: #38bdf8; color: #0f172a; font-weight: bold; padding: 6px 16px; border-radius: 20px; text-decoration: none; font-size: 14px; }
   .container { max-width: 1100px; margin: 20px auto; padding: 0 16px; display: flex; flex-wrap: wrap; gap: 20px; }
-  .map-box { flex: 1 1 380px; background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); text-align: center; }
+  .map-box { flex: 1 1 380px; background: linear-gradient(180deg, #eff6ff 0%, #fff 72%); border-radius: 14px; padding: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); text-align: center; }
+  #koreaMap { display: block; width: 100%; max-width: 430px; height: 520px; margin: 0 auto; shape-rendering: geometricPrecision; }
   .list-box { flex: 1 1 520px; background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
   .region-group:hover .region-path { fill: #93c5fd; }
   .region-group.active .region-path { fill: #2563eb; }
@@ -33,7 +34,7 @@
   <div class="map-box">
     <h3 style="margin:0 0 8px 0;">🗺️ 지역 클릭 배너</h3>
     <p style="font-size:12px; color:#64748b; margin:0 0 10px 0;">지도 위 지역을 클릭하면 해당 구인글만 표시됩니다.</p>
-    <svg id="koreaMap" viewBox="0 30 500 540" style="width:100%; max-width:380px; height:auto;"></svg>
+    <svg id="koreaMap" viewBox="35 30 430 520" role="img" aria-label="대한민국 전체 지도"></svg>
   </div>
   <div class="list-box">
     <div class="filter-bar" id="filterBar"></div>
