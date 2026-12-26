@@ -1,4 +1,5 @@
-import os, re, json, time, sys, urllib.parse
+import os, re, json, time, sys, urllib.parse, unicodedata
+from difflib import SequenceMatcher
 from pathlib import Path
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -97,10 +98,55 @@ def shift(title, body):
     if night: return "야간"
     return "근무시간 미상"
 
+
+def normalize_text(value):
+    value = unicodedata.normalize("NFKC", value or "").lower()
+    value = re.sub(r"[^0-9a-z가-힣]", "", value)
+    return value
+
+def extract_company(title, body):
+    text = f"{title}\\n{body}"
+    patterns = [
+        r"(?:회사명|업체명|상호명|상호|업체)\\s*[:：：]\\s*([^\\n|,]{2,35})",
+        r"(?:회사|업체)\\s*[:：]\\s*([^\\n|,]{2,35})"
+    ]
+    for pattern in patterns:
+        m = re.search(pattern, text, re.I)
+        if m:
+            value = re.sub(r"\\s+", " ", m.group(1)).strip(" .·-")
+            if value and value not in ("미정", "협의", "문의"):
+                return value
+    # 회사/대리점명이 제목 앞부분에 명시된 경우만 보수적으로 추출
+    m = re.match(r"\\s*\\[([^\\]]{2,25}(?:로지스|물류|택배|대리점|㈜|주식회사)[^\\]]*)\\]", title)
+    return m.group(1).strip() if m else ""
+
+def same_recruitment(a, b):
+    ta, tb = normalize_text(a.get("제목", "")), normalize_text(b.get("제목", ""))
+    if not ta or not tb:
+        return False
+    # 제목이 사실상 동일해야 하며, 회사명 또는 작성자까지 일치해야 중복으로 확정
+    title_match = ta == tb or SequenceMatcher(None, ta, tb).ratio() >= 0.94
+    if not title_match:
+        return False
+    author_a = normalize_text(a.get("작성자", ""))
+    author_b = normalize_text(b.get("작성자", ""))
+    company_a = normalize_text(a.get("회사명", ""))
+    company_b = normalize_text(b.get("회사명", ""))
+    same_author = bool(author_a and author_b and author_a == author_b and author_a != normalize_text("작성자 미상"))
+    same_company = bool(company_a and company_b and company_a == company_b)
+    if not (same_author or same_company):
+        return False
+    # 지역 또는 주야간 조건이 명백히 다르면 별도 공고로 보존
+    for key in ("시_도", "시_군_구", "주야간"):
+        va, vb = normalize_text(a.get(key, "")), normalize_text(b.get(key, ""))
+        if va and vb and va != vb and va not in ("세부지역미상", "근무시간미상") and vb not in ("세부지역미상", "근무시간미상"):
+            return False
+    return True
+
 def main():
     board_url, pages = get_inputs()
     jobs = old_jobs()
-    known = {canon(x.get("링크","")) for x in jobs if x.get("링크")}
+    by_link = {canon(x.get("링크","")): i for i, x in enumerate(jobs) if x.get("링크")}
     print(f"기존 공개 데이터 {len(jobs)}건 / 수집 페이지 {pages} / 로그인 없이 공개글만 수집")
     opts = webdriver.ChromeOptions()
     opts.add_argument("--headless=new")
@@ -133,7 +179,6 @@ def main():
                     if u not in links: links.append(u)
             print(f"  게시글 링크 {len(links)}개")
             for link in links:
-                if link in known: continue
                 try:
                     driver.switch_to.default_content()
                     driver.get(link); time.sleep(1.4)
@@ -159,14 +204,28 @@ def main():
         driver.quit()
     if not jobs:
         raise RuntimeError("수집 결과가 0건이고 기존 데이터도 없어 사이트 데이터를 변경하지 않았습니다.")
-    # 중복 URL 제거 후 저장
-    dedup = {}
+    # URL 중복을 먼저 제거하고, 회사명/작성자와 제목이 함께 일치하는 동일 구인만 통합
+    url_dedup = {}
     for item in jobs:
         link = canon(item.get("링크",""))
-        if link: dedup[link] = item
-    jobs = list(dedup.values())
-    # 공개 지도에는 지도 표시용 최소 필드만 저장한다.
-    public_fields = ["시_도", "시_군_구", "주야간", "제목", "링크"]
+        if link:
+            item["링크"] = link
+            url_dedup[link] = item
+    unique_jobs = []
+    duplicate_count = 0
+    for item in url_dedup.values():
+        match_index = next((i for i, kept in enumerate(unique_jobs) if same_recruitment(kept, item)), None)
+        if match_index is None:
+            unique_jobs.append(item)
+            continue
+        duplicate_count += 1
+        kept = unique_jobs[match_index]
+        # 같은 구인글이면 최신 수집 항목을 우선하고, 원문 링크 하나만 유지
+        if item.get("작성일") and (not kept.get("작성일") or item.get("작성일") > kept.get("작성일")):
+            unique_jobs[match_index] = item
+    jobs = unique_jobs
+    # 지도에는 중복 판정에 필요한 회사명/작성자와 표시 필드를 함께 보관
+    public_fields = ["시_도", "시_군_구", "주야간", "제목", "링크", "작성자", "회사명"]
     jobs = [{key: item.get(key, "") for key in public_fields} for item in jobs]
     DB.write_text(json.dumps(jobs, ensure_ascii=False, indent=2), encoding="utf-8")
     html = INDEX.read_text(encoding="utf-8")
@@ -175,6 +234,6 @@ def main():
     if n != 1:
         raise RuntimeError("index.html의 기존 jobs 데이터 위치를 찾지 못했습니다. 안전을 위해 페이지를 덮어쓰지 않았습니다.")
     INDEX.write_text(html, encoding="utf-8")
-    print(f"완료: 신규 {found}건 / 누적 {len(jobs)}건")
+    print(f"완료: 신규 {found}건 / 중복 제거 {duplicate_count}건 / 최종 {len(jobs)}건")
 if __name__ == "__main__":
     main()
