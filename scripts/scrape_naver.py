@@ -230,8 +230,8 @@ def main():
                     print("  게시글 오류:", str(e)[:180])
     finally:
         driver.quit()
-    if scanned_pages == 0:
-        raise RuntimeError("게시판 페이지를 읽지 못했습니다. 기존 데이터는 그대로 보존합니다.")
+    if scanned_pages != pages:
+        raise RuntimeError(f"요청한 {pages}페이지 중 {scanned_pages}페이지만 읽었습니다. 기존 데이터는 그대로 보존합니다.")
     if not scraped_jobs:
         raise RuntimeError("15페이지에서 유효한 구인글을 찾지 못했습니다. 기존 데이터는 그대로 보존합니다.")
 
@@ -253,12 +253,12 @@ def main():
     # 이번 실행에서 새로 수집한 구인글만 공개 데이터로 저장
     public_fields = ["시_도", "시_군_구", "주야간", "제목", "링크", "작성자", "회사명"]
     jobs = [{key: item.get(key, "") for key in public_fields} for item in unique_jobs]
-    DB.write_text(json.dumps(jobs, ensure_ascii=False, indent=2), encoding="utf-8")
     html = INDEX.read_text(encoding="utf-8")
     payload = json.dumps(jobs, ensure_ascii=False).replace("</", "<\\/")
     html, n = re.subn(r"const\s+jobs\s*=\s*\[.*?\];", "const jobs = " + payload + ";", html, count=1, flags=re.S)
     if n != 1:
-        raise RuntimeError("index.html의 기존 jobs 데이터 위치를 찾지 못했습니다. 안전을 위해 페이지를 덮어쓰지 않았습니다.")
+        raise RuntimeError("index.html의 기존 jobs 데이터 위치를 찾지 못했습니다. 안전을 위해 기존 데이터를 보존합니다.")
+    DB.write_text(json.dumps(jobs, ensure_ascii=False, indent=2), encoding="utf-8")
     INDEX.write_text(html, encoding="utf-8")
     print(f"완료: 목록 페이지 {scanned_pages}/{pages} / 유효 구인글 {found}건 / 중복 제거 {duplicate_count}건 / 최종 {len(jobs)}건")
 if __name__ == "__main__":
