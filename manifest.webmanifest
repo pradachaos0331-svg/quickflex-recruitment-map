@@ -1,0 +1,12 @@
+{
+  "name": "쿠택몬 전국 퀵플렉스 구인 지도",
+  "short_name": "쿠택몬",
+  "description": "전국 퀵플렉스 구인정보 지도 및 모바일 스크랩 관리",
+  "lang": "ko-KR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "icons": []
+}
