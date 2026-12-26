@@ -196,20 +196,60 @@ def main():
             for link in links:
                 try:
                     driver.switch_to.default_content()
-                    driver.get(link); time.sleep(1.4)
+                    driver.get(link); time.sleep(2.8)
                     try: driver.switch_to.frame("cafe_main")
                     except Exception: pass
                     def first_text(selectors):
                         for selector in selectors:
-                            els = driver.find_elements(By.CSS_SELECTOR, selector)
-                            if els and els[0].text.strip(): return els[0].text.strip()
+                            try:
+                                els = driver.find_elements(By.CSS_SELECTOR, selector)
+                                for el in els:
+                                    value = el.text.strip()
+                                    if value: return value
+                            except Exception:
+                                pass
                         return ""
-                    title = first_text(["h3.title_text",".ArticleTitle .title_text","h2.title","h1"])
-                    body = first_text(["div.se-main-container","div.ContentRenderer","div.article_viewer","div#postViewArea"])
-                    date = first_text(["span.date",".article_info .date",".ArticleDate"])
+                    title = first_text([
+                        "h3.title_text", ".ArticleTitle .title_text", "h2.title",
+                        "h1", ".article_header .title", ".tit_area",
+                        "[class*='ArticleTitle']"
+                    ])
+                    if not title:
+                        title = driver.execute_script("""
+                            const m = document.querySelector('meta[property="og:title"]');
+                            const h = document.querySelector('h1, h2.title, h3.title_text');
+                            return (h && h.innerText) || (m && m.content) || '';
+                        """) or ""
+                    body = first_text([
+                        "div.se-main-container", "div.ContentRenderer",
+                        "div.article_viewer", "div#postViewArea",
+                        "article", "[class*='ArticleContent']", "[class*='content_area']"
+                    ])
+                    if not body:
+                        body = driver.execute_script("""
+                            const selectors = ['.se-main-container', '.ContentRenderer',
+                              '#postViewArea', '.article_viewer', 'article',
+                              '[class*="ArticleContent"]'];
+                            for (const s of selectors) {
+                              const e = document.querySelector(s);
+                              if (e && e.innerText && e.innerText.trim()) return e.innerText.trim();
+                            }
+                            return '';
+                        """) or ""
+                    date = first_text(["span.date", ".article_info .date", ".ArticleDate"])
                     writer = first_text(["button.nickname", ".profile_info .nick", ".ArticleWriter .nick", ".writer"])
                     if not title:
+                        page_title = driver.title
+                        page_text = driver.execute_script("return (document.body && document.body.innerText || '').slice(0,700)") or ""
+                        print("  제목 추출 실패 / 페이지 제목:", page_title, "/ 본문 미리보기:", page_text[:300].replace("\\n", " "))
                         continue
+                    title = re.sub(r"\\s+", " ", title).strip()
+                    if title.lower().endswith(" : 네이버 카페"):
+                        title = title[:-9].strip()
+                    if not body:
+                        body = driver.execute_script("return (document.body && document.body.innerText || '').slice(-12000)") or ""
+                    if not body:
+                        print("  본문 추출 실패:", title[:60])
                     title = re.sub(r"\s+", " ", title).strip()
                     if not is_recruitment(title, body):
                         print("  비구인글 제외:", title[:60])
