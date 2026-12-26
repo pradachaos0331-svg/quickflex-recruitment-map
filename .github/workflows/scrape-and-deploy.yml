@@ -10,10 +10,10 @@ on:
       pages:
         description: "수집할 게시판 페이지 수"
         required: false
-        default: "10"
+        default: "15"
         type: string
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "0 */3 * * *"
 
 permissions:
   contents: write
@@ -41,7 +41,7 @@ jobs:
           pip install selenium
       - name: 공개 네이버 카페 구인글 수집
         env:
-          PAGES_TO_SCRAPE: "10"
+          PAGES_TO_SCRAPE: "15"
         run: python scripts/scrape_naver.py
       - name: 결과 저장 및 사이트 자동 갱신
         run: |
