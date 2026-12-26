@@ -69,6 +69,7 @@
  .prefs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
  .prefs button,.prefs select{border:1px solid #cbd5e1;border-radius:8px;background:white;padding:10px;font-size:14px}
  @media(max-width:760px){.filter-bar{position:static}.job-title{font-size:16px}}
+.job-mode-tabs{display:flex;gap:10px;margin-bottom:10px}.job-mode-tabs button{flex:1;padding:14px;border:1px solid #94a3b8;border-radius:10px;background:white;font-size:18px;font-weight:800;color:#334155}.job-mode-tabs button[aria-pressed="true"]{background:#1d4ed8;color:white}.job-mode-tabs button[data-job-mode="jobseeker"][aria-pressed="true"]{background:#047857}
 </style>
 </head>
 <body>
@@ -78,13 +79,13 @@
   <a href="https://coupick.or.kr" target="_blank">👉 쿠픽 공식 플랫폼 바로가기</a>
 </div>
 <section id="refreshPanel" data-published="1798291497706" style="max-width:1068px;margin:12px auto;padding:12px 16px;text-align:center">
-<button id="refreshRequest" type="button" style="display:block;width:100%;box-sizing:border-box;border:0;background:#047857;color:#fff;border-radius:12px;padding:17px 16px;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 3px 8px #04785733">↻ 실시간 최신 구인글 불러오기</button>
+<div class="job-mode-tabs"><button type="button" data-job-mode="recruitment" aria-pressed="true" onclick="switchJobMode('recruitment')">구인정보</button><button type="button" data-job-mode="jobseeker" aria-pressed="false" onclick="switchJobMode('jobseeker')">구직정보</button></div><button id="refreshRequest" type="button" style="display:block;width:100%;box-sizing:border-box;border:0;background:#047857;color:#fff;border-radius:12px;padding:17px 16px;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 3px 8px #04785733">↻ 실시간 최신 구인글 불러오기</button>
 <p id="refreshMessage" role="status" aria-live="polite" style="font-size:13px;color:#475569;margin:8px 0">최신 게시글 실시간 조회 · 기존 데이터 유지 · 30초 간격</p>
 </section>
 <script>
 (function(){
 const b=document.getElementById("refreshRequest"),m=document.getElementById("refreshMessage");
-const idle="↻ 실시간 최신 구인글 불러오기";
+let idle="↻ 실시간 최신 구인글 불러오기"; let mode="recruitment", savedRecruitment=null, savedSeekers=[], epoch=0;
 const groups={"서울":"송파 강남 강동 강북 강서 관악 광진 구로 금천 노원 도봉 동대문 동작 마포 서대문 서초 성동 성북 양천 영등포 용산 은평 종로 중랑","경기":"군포 안성 수원 성남 분당 판교 의정부 안양 부천 광명 평택 동두천 안산 고양 일산 과천 구리 남양주 다산 오산 시흥 의왕 하남 용인 수지 기흥 처인 파주 이천 김포 화성 동탄 곤지암 양주 포천 여주 연천 가평 양평","인천":"계양 미추홀 남동 부평 연수 송도 청라 검단 영종 강화 옹진","부산":"해운대 사하 부산진 동래 사상 금정 연제 수영 기장 영도","대구":"달서 수성 달성","광주":"광산","대전":"유성 대덕","울산":"울주","강원":"춘천 원주 강릉 동해 태백 속초 삼척 홍천 횡성 영월 평창 정선 철원 화천 양구 인제 양양","충북":"청주 충주 제천 보은 옥천 영동 증평 진천 괴산 음성 단양","충남":"천안 공주 보령 아산 서산 논산 계룡 당진 금산 부여 서천 청양 홍성 예산 태안","전북":"전주 군산 익산 정읍 남원 김제 완주 진안 무주 장수 임실 순창 고창 부안","전남":"목포 여수 순천 나주 광양 담양 곡성 구례 고흥 보성 화순 장흥 강진 해남 영암 무안 함평 영광 장성 완도 진도 신안","경북":"포항 경주 김천 안동 구미 영주 영천 상주 문경 경산 의성 청송 영양 영덕 청도 고령 성주 칠곡 예천 봉화 울진 울릉","경남":"창원 마산 진해 진주 통영 사천 김해 밀양 거제 양산 의령 함안 창녕 남해 하동 산청 함양 거창 합천","제주":"서귀포","세종":""};
 const norm=t=>String(t||"").toLowerCase().replace(/[^0-9a-z가-힣]/g,"");
 const idOf=j=>String(j["링크"]||"").match(/articles\/(\d+)/)?.[1]||"";
@@ -99,22 +100,25 @@ function classify(t){
 }
 function convert(a){
  const t=String(a.title||"").trim(),c=norm(t);
- if(!/^\d+$/.test(String(a.id))||!/구인|모집|채용|급구|구합니다|구함/.test(t)||/공지|필독|라우트.*교환|라우트양도|노선교환|루트교환|구역교환|차량매매|차량판매|차량구매|구직|일자리구합니다/.test(c))return null;
- const loc=classify(t);if(!loc)return null;
+ if(!/^\d+$/.test(String(a.id))||/공지|필독|라우트.*교환|라우트양도|노선교환|루트교환|구역교환|차량매매|차량판매|차량구매/.test(c))return null;
+ if(mode==="jobseeker"){if(/모집|채용|구인|기사님모십/.test(c))return null;}else if(!/구인|모집|채용|급구|구합니다|구함/.test(t)||/구직|일자리구합니다/.test(c))return null;
+ const loc=classify(t)||["기타/전국","세부지역 미상"];
  const day=/주간/.test(t),night=/야간|새벽|심야/.test(t);
- const type=/백업|대체기사|스페어/.test(t)?"백업기사":/고정|전담기사/.test(t)?"고정기사":/팀장|팀원|크루|2인\s*1조/.test(t)?"팀·크루":"일반 구인";
- return {"시_도":loc[0],"시_군_구":loc[1],"주야간":day&&night?"주/야간":day?"주간":night?"야간":"근무시간 미상","구인유형":type,"제목":t,"링크":"https://cafe.naver.com/f-e/cafes/31353120/articles/"+a.id};
+ const type=/백업|대체기사|스페어/.test(t)?"백업기사":/고정|전담기사/.test(t)?"고정기사":/팀장|팀원|크루|2인\s*1조/.test(t)?"팀·크루":mode==="jobseeker"?"일반 구직":"일반 구인";
+ return {"시_도":loc[0],"시_군_구":loc[1],"주야간":day&&night?"주/야간":day?"주간":night?"야간":"근무시간 미상","구인유형":type,"제목":t,"링크":"https://cafe.naver.com/f-e/cafes/"+(mode==="jobseeker"?"19801846":"31353120")+"/articles/"+a.id};
 }
 let last=0,busy=false;
+window.jobMode="recruitment";
+window.switchJobMode=async function(next){if(busy||next===mode)return; if(mode==="recruitment")savedRecruitment=[...jobs];else savedSeekers=[...jobs]; mode=next;window.jobMode=next; jobs.splice(0,jobs.length,...(next==="recruitment"?savedRecruitment:savedSeekers));last=0;idle="↻ 실시간 최신 "+(next==="recruitment"?"구인":"구직")+"글 불러오기";b.textContent=idle;document.querySelectorAll("[data-job-mode]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.jobMode===next)));currentShift="전체";currentType="전체";selectRegion("전체");await syncShared(false);};
 async function syncShared(manual=false){
  if(busy)return;
  if(manual&&Date.now()-last<30000){m.textContent="30초 후 다시 조회할 수 있습니다.";return;}
  busy=true;
- if(manual){last=Date.now();b.disabled=true;b.style.opacity=".65";b.textContent="최신 구인글 확인 중…";}
+ if(manual){last=Date.now();b.disabled=true;b.style.opacity=".65";b.textContent="최신 게시글 확인 중…";}
  try{
-  const res=await fetch("https://quickflex-refresh.chaoswe.workers.dev/"+(manual?"live":"shared"),{cache:"no-store",signal:AbortSignal.timeout(20000)});
+  const res=await fetch("https://quickflex-refresh.chaoswe.workers.dev/"+(mode==="jobseeker"?(manual?"jobseekers/live":"jobseekers"):(manual?"live":"shared")),{cache:"no-store",signal:AbortSignal.timeout(20000)});
   const d=await res.json();if(!res.ok||d.status!=="success"||!Array.isArray(d.articles))throw Error("조회 실패");
-  const ids=new Set(jobs.map(idOf)),titles=new Set(jobs.map(j=>norm(j["제목"]))),fresh=[];
+  if(mode==="jobseeker")jobs.splice(0,jobs.length); const ids=new Set(jobs.map(idOf)),titles=new Set(jobs.map(j=>norm(j["제목"]))),fresh=[];
   for(const a of d.articles){const j=convert(a);if(!j||ids.has(idOf(j))||titles.has(norm(j["제목"])))continue;ids.add(idOf(j));titles.add(norm(j["제목"]));fresh.push(j);}
   jobs.unshift(...fresh);
   dedupeDisplayedJobs();
@@ -122,9 +126,9 @@ async function syncShared(manual=false){
   renderJobs();
   if(manual||fresh.length||!last){
    const source=d.source==="fallback"?"수집 실패 · 저장 데이터 사용":d.source==="live"?"실시간 수집":"공용 데이터";
-   m.textContent=source+" · "+(fresh.length?"신규 "+fresh.length+"건 추가":"추가할 신규 구인글 없음")+" · 조회 "+d.articles.length+"건 · "+new Date().toLocaleTimeString("ko-KR");
+   m.textContent=source+" · "+(fresh.length?"신규 "+fresh.length+"건 추가":"추가할 신규 게시글 없음")+" · 조회 "+d.articles.length+"건 · "+new Date().toLocaleTimeString("ko-KR");
   }
- }catch(e){if(manual||!last)m.textContent="공용 조회 실패 · 기존 구인정보 유지";}
+ }catch(e){if(manual||!last)m.textContent="공용 조회 실패 · 기존 정보 유지";}
  finally{busy=false;if(manual){b.disabled=false;b.style.opacity="1";b.textContent=idle;}}
 }
 b.onclick=()=>syncShared(true);
@@ -137,8 +141,8 @@ window.addEventListener("DOMContentLoaded",()=>{
 </script>
 <div class="container">
   <div class="map-box">
-    <h3 style="margin:0 0 8px 0;">🗺️ 전국 지역별 구인 현황</h3><div class="map-legend">숫자 = 구인 건수 · 진한 파랑 = 공고 많음 · 선택 지역은 주황 테두리</div>
-    <p style="font-size:12px; color:#64748b; margin:0 0 10px 0;">지도 위 지역을 클릭하면 해당 구인글만 표시됩니다.</p>
+    <h3 style="margin:0 0 8px 0;">🗺️ 전국 지역별 구인·구직 현황</h3><div class="map-legend">숫자 = 게시글 건수 · 파랑 구인 / 초록 구직 · 선택 지역은 주황 테두리</div>
+    <p style="font-size:12px; color:#64748b; margin:0 0 10px 0;">지도 위 지역을 클릭하면 해당 지역 게시글만 표시됩니다.</p>
     <svg id="koreaMap" viewBox="35 30 430 520" role="img" aria-label="대한민국 전체 지도"></svg>
   </div>
   <div class="list-box">
@@ -239,7 +243,7 @@ function updateMapCounts(){
  const max=Math.max(1,...Object.values(counts));
  document.querySelectorAll(".region-group").forEach(g=>{
   const n=counts[g.dataset.region]||0,p=g.querySelector(".region-path"),l=g.querySelector(".region-label");
-  if(p)p.setAttribute("fill",!n?"#f1f5f9":n/max>.65?"#2563eb":n/max>.3?"#60a5fa":"#bfdbfe");
+  if(p)p.setAttribute("fill",!n?"#f1f5f9":window.jobMode==="jobseeker"?(n/max>.65?"#047857":n/max>.3?"#34d399":"#a7f3d0"):(n/max>.65?"#2563eb":n/max>.3?"#60a5fa":"#bfdbfe"));
   if(l)l.textContent=g.dataset.region+" "+n;
  });
 }
@@ -254,7 +258,7 @@ function renderJobs() {
   document.getElementById("shiftFilter").innerHTML = shifts.map(s =>
     `<button class="filter-btn ${s === currentShift ? "active" : ""}" onclick="selectShift('${s}')">${s}</button>`
   ).join("");
-  const types = ["전체", "고정기사", "백업기사", "팀·크루", "업체·영업점", "일반 구인"];
+  const types = window.jobMode==="jobseeker"?["전체","고정기사","백업기사","팀·크루","일반 구직"]:["전체", "고정기사", "백업기사", "팀·크루", "업체·영업점", "일반 구인"];
   document.getElementById("typeFilter").innerHTML = types.map(t =>
     `<button class="filter-btn ${t === currentType ? "active" : ""}" onclick="selectType('${t}')">${t} ${t === "전체" ? jobs.length : jobs.filter(j => (j["구인유형"] || "일반 구인") === t).length}</button>`
   ).join("");
@@ -273,14 +277,14 @@ function renderJobs() {
   document.getElementById("totalCount").innerText = `전체 공고 ${jobs.length}건`;
   const shiftCounts = ["주간", "야간", "주/야간", "근무시간 미상"].map(v => `${v} ${jobs.filter(j => j["주야간"] === v).length}`).join(" · ");
   document.getElementById("shiftCount").innerText = shiftCounts;
-  document.getElementById("listHeader").innerText = `${currentRegion} 구인 목록 · ${filtered.length}건`;
+  document.getElementById("listHeader").innerText = `${currentRegion} ${window.jobMode==="jobseeker"?"구직":"구인"} 목록 · ${filtered.length}건`;
   document.getElementById("jobList").innerHTML = filtered.length ? filtered.map(j => {
     const shift = j["주야간"] || "근무시간 미상";
     const sColor = shift.includes("주간") ? "#1d4ed8" : (shift.includes("야간") ? "#dc2626" : "#475569");
     const mode = (j["제목"] || "").includes("백업") ? "백업" : ((j["제목"] || "").includes("고정") ? "고정" : "");
     const title=String(j["제목"]||"");
     const details=[title.match(/(?:지원금|입사지원금)\s*[0-9０-９oO,.]+\s*(?:만원|만 원)/)?.[0],title.match(/(?:아파트|올아파트)\s*\d+\s*%/)?.[0],title.match(/주\s*\d\s*일/)?.[0],title.includes("고정휴무")?"고정휴무":null,title.includes("고정주차")?"고정주차":null].filter(Boolean);
-    const link=articleNumber(j)?"https://cafe.naver.com/f-e/cafes/31353120/articles/"+articleNumber(j):"#";
+    const link=articleNumber(j)?"https://cafe.naver.com/f-e/cafes/"+(window.jobMode==="jobseeker"?"19801846":"31353120")+"/articles/"+articleNumber(j):"#";
     return `<div class="job-card">
       <div class="job-head">${recent.has(articleNumber(j))?'<span class="new-tag" title="최근 게시글 번호 상위 15건">NEW</span>':""}
       <span class="badge-shift" style="color:${sColor}">${escapeJobText(shift)}</span>
@@ -288,9 +292,9 @@ function renderJobs() {
       <div class="job-place">${escapeJobText(j["시_도"]||"지역 미상")} · ${escapeJobText(j["시_군_구"]||"세부지역 미상")}</div>
       <a class="job-title" href="${link}" target="_blank" rel="noopener">${escapeJobText(title)}</a>
       ${details.length?'<div class="job-detail">'+details.map(v=>'<span>'+escapeJobText(v)+'</span>').join("")+'</div>':""}
-      <a class="job-open" href="${link}" target="_blank" rel="noopener">구인글 원문 및 상세 조건 확인 ↗</a>
+      <a class="job-open" href="${link}" target="_blank" rel="noopener">게시글 원문 및 상세 조건 확인 ↗</a>
     </div>`;
-  }).join("") : "<p style='color:#64748b;padding:18px 4px;'>조건에 맞는 구인글이 없습니다.</p>";
+  }).join("") : "<p style='color:#64748b;padding:18px 4px;'>조건에 맞는 게시글이 없습니다.</p>";
 }
 selectRegion(regionsGeo.some(r=>r.name===favorite)?favorite:"전체");
 </script>
