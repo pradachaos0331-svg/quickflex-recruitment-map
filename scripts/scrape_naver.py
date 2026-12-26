@@ -128,7 +128,7 @@ def is_recruitment(title, body):
         return False
     positive = ("기사 모집", "기사모집", "기사님 모집", "기사님모집", "구인",
                 "모집합니다", "채용", "백업기사", "고정기사", "주간 기사",
-                "야간 기사", "배송기사", "택배기사", "퀵플렉스")
+                "야간 기사", "배송기사", "택배기사")
     return any(word in text for word in positive)
 
 
@@ -225,7 +225,7 @@ def main():
                             "주야간": shift(title, body)}
                     scraped_jobs.append(item)
                     found += 1
-                    print("  수집:", title[:60)
+                    print("  수집:", title[:60])
                 except Exception as e:
                     print("  게시글 오류:", str(e)[:180])
     finally:
