@@ -135,7 +135,7 @@ window.addEventListener("DOMContentLoaded",()=>{
 });
 })();
 </script>
-<section style="max-width:1068px;margin:12px auto;padding:12px 16px"><div class="filter-bar" id="marketMode"><button class="filter-btn active" onclick="setMarketMode('jobs')">구인정보</button><button class="filter-btn" onclick="setMarketMode('seekers')">구직정보</button><button class="filter-btn" onclick="setMarketMode('all')">전체</button></div><p id="seekerStatus" role="status">구직 집계 테스트 · 12월 26일 수집 · 제목 기반 미검증 후보</p></section><div class="container">
+<section style="max-width:1068px;margin:12px auto;padding:12px 16px"><div class="filter-bar" id="marketMode"><button class="filter-btn active" onclick="setMarketMode('jobs')">구인정보</button><button class="filter-btn" onclick="setMarketMode('seekers')">구직정보</button><button class="filter-btn" onclick="setMarketMode('all')">전체</button></div><p id="seekerStatus" role="status">구직 집계 테스트 · 12월 26일 수집 · 제목 기반 미검증 후보</p><button class="filter-btn" onclick="refreshSeekerButton()">↻ 저장된 최신 구직 집계 조회</button></section><div class="container">
   <div class="map-box">
     <h3 style="margin:0 0 8px 0;">🗺️ 전국 지역별 구인 현황</h3><div class="map-legend">구인 / 구직 건수 · 구직 모드 주황색 · 선택 지역은 주황 테두리</div>
     <p style="font-size:12px; color:#64748b; margin:0 0 10px 0;">지도 위 지역을 클릭하면 해당 구인글만 표시됩니다.</p>
@@ -169,7 +169,19 @@ function dedupeDisplayedJobs(){
  jobs.splice(0,jobs.length,...clean);
 }
 dedupeDisplayedJobs();
-const seekerCounts={"충남":8,"경기":203,"미분류":211,"부산":43,"대전":7,"경남":30,"서울":32,"대구":33,"충북":5,"인천":46,"전남":13,"경북":13,"전북":5,"광주":4,"강원":2,"울산":4,"제주":5};
+let seekerCounts={"충남":8,"경기":203,"미분류":211,"부산":43,"대전":7,"경남":30,"서울":32,"대구":33,"충북":5,"인천":46,"전남":13,"경북":13,"전북":5,"광주":4,"강원":2,"울산":4,"제주":5};
+let seekerTotal=664;
+async function refreshSeekerSummary(){
+ const res=await fetch("./data/seekers-summary.json",{cache:"no-store"});
+ if(!res.ok)throw Error("구직 집계 조회 실패");
+ const d=await res.json();
+ if(d.schema!==1||!d.regions||typeof d.regions!=="object")throw Error("잘못된 집계");
+ const allowed=["서울","경기","인천","부산","대구","대전","울산","광주","세종","강원","충북","충남","전북","전남","경북","경남","제주","미분류"];
+ const next={};for(const [k,v] of Object.entries(d.regions)){if(!allowed.includes(k)||!Number.isSafeInteger(v)||v<0)throw Error("잘못된 지역 집계");next[k]=v;}
+ seekerCounts=next;seekerTotal=Object.values(next).reduce((a,b)=>a+b,0);renderJobs();
+ document.getElementById("seekerStatus").textContent="구직 집계 파일 조회 완료 · 실시간 수집 아님 · 제목 기반 미검증 후보";
+}
+async function refreshSeekerButton(){try{await refreshSeekerSummary();}catch(e){document.getElementById("seekerStatus").textContent="구직 집계 조회 실패 · 기존 데이터 유지";}}
 const seekerDemo=[];
 let marketMode="jobs";
 function visibleJobs(){return marketMode==="jobs"?jobs:marketMode==="seekers"?seekerDemo:[...jobs,...seekerDemo];}
@@ -241,8 +253,8 @@ function goFavorite(){if(favorite)selectRegion(favorite);else alert("먼저 관�
 function renderSeekerSummary(){
  document.getElementById("shiftFilter").style.display="none";
  document.getElementById("typeFilter").style.display="none";
- document.getElementById("totalCount").textContent="구직 후보 664건";
- document.getElementById("shiftCount").textContent="주간 80 · 야간 152 · 주/야간 5 · 미분류 427";
+ document.getElementById("totalCount").textContent="구직 후보 "+seekerTotal+"건";
+ document.getElementById("shiftCount").textContent="근무시간별 집계 연동 준비 중";
  const q=(document.getElementById("jobSearch").value||"").trim();
  const names=["전체",...Object.keys(seekerCounts)];
  document.getElementById("filterBar").innerHTML=names.map(r=>'<button class="filter-btn '+(r===currentRegion?"active":"")+'" onclick="selectRegion(\''+r+'\')">'+r+'</button>').join("");
@@ -290,7 +302,7 @@ function renderJobs() {
   const recent=new Set([...visibleJobs()].sort((a,b)=>articleNumber(b)-articleNumber(a)).slice(0,15).map(articleNumber));
   const dayCount = visibleJobs().filter(j => (j["주야간"] || "").includes("주간")).length;
   const nightCount = visibleJobs().filter(j => (j["주야간"] || "").includes("야간")).length;
-  document.getElementById("totalCount").innerText = marketMode==="all"?`구인 ${jobs.length}건 · 구직 후보 664건`:`전체 공고 ${jobs.length}건`;
+  document.getElementById("totalCount").innerText = marketMode==="all"?`구인 ${jobs.length}건 · 구직 후보 ${seekerTotal}건`:`전체 공고 ${jobs.length}건`;
   const shiftCounts = ["주간", "야간", "주/야간", "근무시간 미상"].map(v => `${v} ${visibleJobs().filter(j => j["주야간"] === v).length}`).join(" · ");
   document.getElementById("shiftCount").innerText = shiftCounts;
   document.getElementById("listHeader").innerText = `${currentRegion} ${marketMode==="jobs"?"구인":"구인 (구직 집계는 지도 표시)"} 목록 · ${filtered.length}건`;
@@ -314,6 +326,7 @@ function renderJobs() {
   }).join("") : "<p style='color:#64748b;padding:18px 4px;'>조건에 맞는 구인글이 없습니다.</p>";
 }
 selectRegion(regionsGeo.some(r=>r.name===favorite)?favorite:"전체");
+window.addEventListener("DOMContentLoaded",refreshSeekerButton);
 </script>
 <script>
 // Service worker disabled in preview branch.
