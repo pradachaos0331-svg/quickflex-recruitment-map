@@ -185,72 +185,71 @@ def main():
                 break
             try: driver.switch_to.frame("cafe_main")
             except Exception: pass
-            links = []
-            for a in driver.find_elements(By.CSS_SELECTOR, "a.article, a[href*='/articles/'], a[href*='articleid=']"):
+            candidates = {}
+            selectors = "a.article, a[href*='/articles/'], a[href*='articleid=']"
+            for a in driver.find_elements(By.CSS_SELECTOR, selectors):
                 href = a.get_attribute("href")
-                if href:
-                    u = canon(href)
-                    if u not in links: links.append(u)
+                if not href:
+                    continue
+                u = canon(href)
+                if u in candidates:
+                    continue
+                title_text = (a.text or a.get_attribute("title") or a.get_attribute("aria-label") or "").strip()
+                row_text = ""
+                node = a
+                for _ in range(4):
+                    try:
+                        node = node.find_element(By.XPATH, "..")
+                        value = (node.text or "").strip()
+                        if len(value) > len(row_text):
+                            row_text = value
+                    except Exception:
+                        break
+                candidates[u] = {"title": title_text, "row": row_text}
             scanned_pages += 1
-            print(f"  게시글 링크 {len(links)}개")
-            for link in links:
+            print(f"  게시글 링크 {len(candidates)}개")
+            for link, candidate in candidates.items():
                 try:
-                    driver.switch_to.default_content()
-                    driver.get(link); time.sleep(2.8)
-                    try: driver.switch_to.frame("cafe_main")
-                    except Exception: pass
-                    def first_text(selectors):
-                        for selector in selectors:
-                            try:
-                                els = driver.find_elements(By.CSS_SELECTOR, selector)
-                                for el in els:
-                                    value = el.text.strip()
-                                    if value: return value
-                            except Exception:
-                                pass
-                        return ""
-                    title = first_text([
-                        "h3.title_text", ".ArticleTitle .title_text", "h2.title",
-                        "h1", ".article_header .title", ".tit_area",
-                        "[class*='ArticleTitle']"
-                    ])
+                    # 상세 화면이 비어 있는 경우가 있어 목록 행의 제목을 우선 사용
+                    title = candidate["title"]
+                    body = candidate["row"]
+                    date = ""
+                    writer = ""
                     if not title:
-                        title = driver.execute_script("""
-                            const m = document.querySelector('meta[property="og:title"]');
-                            const h = document.querySelector('h1, h2.title, h3.title_text');
-                            return (h && h.innerText) || (m && m.content) || '';
-                        """) or ""
-                    body = first_text([
-                        "div.se-main-container", "div.ContentRenderer",
-                        "div.article_viewer", "div#postViewArea",
-                        "article", "[class*='ArticleContent']", "[class*='content_area']"
-                    ])
-                    if not body:
-                        body = driver.execute_script("""
-                            const selectors = ['.se-main-container', '.ContentRenderer',
-                              '#postViewArea', '.article_viewer', 'article',
-                              '[class*="ArticleContent"]'];
-                            for (const s of selectors) {
-                              const e = document.querySelector(s);
-                              if (e && e.innerText && e.innerText.trim()) return e.innerText.trim();
-                            }
-                            return '';
-                        """) or ""
-                    date = first_text(["span.date", ".article_info .date", ".ArticleDate"])
-                    writer = first_text(["button.nickname", ".profile_info .nick", ".ArticleWriter .nick", ".writer"])
-                    if not title:
-                        page_title = driver.title
-                        page_text = driver.execute_script("return (document.body && document.body.innerText || '').slice(0,700)") or ""
-                        print("  제목 추출 실패 / 페이지 제목:", page_title, "/ 본문 미리보기:", page_text[:300].replace("\\n", " "))
-                        continue
+                        driver.switch_to.default_content()
+                        driver.get(link); time.sleep(2.0)
+                        try: driver.switch_to.frame("cafe_main")
+                        except Exception: pass
+                        def first_text(selectors):
+                            for selector in selectors:
+                                try:
+                                    els = driver.find_elements(By.CSS_SELECTOR, selector)
+                                    for el in els:
+                                        value = el.text.strip()
+                                        if value: return value
+                                except Exception:
+                                    pass
+                            return ""
+                        title = first_text([
+                            "h3.title_text", ".ArticleTitle .title_text", "h2.title",
+                            "h1", ".article_header .title", ".tit_area",
+                            "[class*='ArticleTitle']"
+                        ])
+                        body = first_text([
+                            "div.se-main-container", "div.ContentRenderer",
+                            "div.article_viewer", "div#postViewArea",
+                            "article", "[class*='ArticleContent']", "[class*='content_area']"
+                        ])
+                        date = first_text(["span.date", ".article_info .date", ".ArticleDate"])
+                        writer = first_text(["button.nickname", ".profile_info .nick", ".ArticleWriter .nick", ".writer"])
                     title = re.sub(r"\\s+", " ", title).strip()
+                    if not title:
+                        print("  목록/상세 제목 추출 실패:", link)
+                        continue
                     if title.lower().endswith(" : 네이버 카페"):
                         title = title[:-9].strip()
                     if not body:
-                        body = driver.execute_script("return (document.body && document.body.innerText || '').slice(-12000)") or ""
-                    if not body:
-                        print("  본문 추출 실패:", title[:60])
-                    title = re.sub(r"\s+", " ", title).strip()
+                        body = ""
                     if not is_recruitment(title, body):
                         print("  비구인글 제외:", title[:60])
                         continue
