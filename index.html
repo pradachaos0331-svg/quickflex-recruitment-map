@@ -64,6 +64,19 @@
   <div style="font-size:13px; color:#cbd5e1; margin-top:3px;">지입사기·차량강매 없는 검증된 공식 대리점 바로 확인</div>
   <a href="https://coupick.or.kr" target="_blank">👉 쿠픽 공식 플랫폼 바로가기</a>
 </div>
+<section id="refreshPanel" style="max-width:1068px;margin:12px auto;padding:12px 16px;text-align:center">
+<button id="refreshRequest" type="button" style="background:#1d4ed8;color:white;border:0;border-radius:10px;padding:13px 24px;font-size:16px;font-weight:bold;cursor:pointer">↻ 실시간 구인정보 갱신 요청</button>
+<p id="refreshMessage" role="status" style="font-size:13px;color:#475569;margin:8px 0">전체 사용자 공통 5분 제한 · 수집 및 배포에 시간이 걸립니다.</p>
+<button id="refreshReload" type="button" style="border:1px solid #cbd5e1;background:white;border-radius:8px;padding:8px 14px">최신 지도 다시 불러오기</button>
+</section>
+<script>
+(function(){
+const b=document.getElementById("refreshRequest"), m=document.getElementById("refreshMessage");
+document.getElementById("refreshReload").onclick=()=>{const u=new URL(location.href);u.searchParams.set("v",Date.now());location.href=u.href;};
+b.onclick=async()=>{b.disabled=true;m.textContent="수집 요청 중...";
+try{const r=await fetch("https://quickflex-refresh.chaoswe.workers.dev/refresh",{method:"POST"});const d=await r.json();m.textContent=d.message||"요청 결과를 확인할 수 없습니다.";if(r.status===202)m.textContent+=" · 수집 및 배포 후 최신 지도를 다시 불러와 주세요."; }catch(e){m.textContent="연결 오류입니다. 잠시 후 다시 시도해 주세요.";}finally{setTimeout(()=>{b.disabled=false;},5000);}};
+})();
+</script>
 <div class="container">
   <div class="map-box">
     <h3 style="margin:0 0 8px 0;">🗺️ 지역 클릭 배너</h3>
