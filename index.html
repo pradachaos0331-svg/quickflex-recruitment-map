@@ -73,11 +73,12 @@
   <div class="list-box">
     <div class="stats-strip">
       <div class="stat-pill" id="totalCount">전체 공고 0건</div>
-      <div class="stat-pill" id="shiftCount">주간 0 · 야간 0</div>
+      <div class="stat-pill" id="shiftCount">근무시간 분류</div><div class="stat-pill" id="duplicateCount">중복 의심 0건</div>
     </div>
     <div class="search-wrap"><input id="jobSearch" type="search" placeholder="지역·캠프·구인 키워드 검색" oninput="renderJobs()"></div>
     <div class="filter-label">근무 시간</div>
     <div class="filter-bar" id="shiftFilter"></div>
+    <div class="filter-label">구인 유형</div><div class="filter-bar" id="typeFilter"></div>
     <div class="filter-label">지역 선택</div>
     <div class="filter-bar" id="filterBar"></div>
     <h3 id="listHeader" style="margin:0 0 12px 0; border-bottom:2px solid #1e293b; padding-bottom:8px;">전체 지역 구인 목록</h3>
@@ -131,15 +132,14 @@ document.querySelectorAll(".region-group").forEach(group => {
 });
 
 let currentShift = "전체";
+let currentType = "전체";
 function selectRegion(region) {
   currentRegion = region;
   document.querySelectorAll(".region-group").forEach(g => g.classList.toggle("active", g.dataset.region === region));
   renderJobs();
 }
-function selectShift(shift) {
-  currentShift = shift;
-  renderJobs();
-}
+function selectShift(shift) { currentShift = shift; renderJobs(); }
+function selectType(type) { currentType = type; renderJobs(); }
 function renderJobs() {
   const regions = ["전체", ...new Set(jobs.map(j => j["시_도"]).filter(Boolean))];
   document.getElementById("filterBar").innerHTML = regions.map(r =>
@@ -149,17 +149,24 @@ function renderJobs() {
   document.getElementById("shiftFilter").innerHTML = shifts.map(s =>
     `<button class="filter-btn ${s === currentShift ? "active" : ""}" onclick="selectShift('${s}')">${s}</button>`
   ).join("");
+  const types = ["전체", "고정기사", "백업기사", "팀·크루", "업체·영업점", "일반 구인"];
+  document.getElementById("typeFilter").innerHTML = types.map(t =>
+    `<button class="filter-btn ${t === currentType ? "active" : ""}" onclick="selectType('${t}')">${t} ${t === "전체" ? jobs.length : jobs.filter(j => (j["구인유형"] || "일반 구인") === t).length}</button>`
+  ).join("");
   const query = (document.getElementById("jobSearch")?.value || "").trim().toLowerCase();
   const regionJobs = currentRegion === "전체" ? jobs : jobs.filter(j => j["시_도"] === currentRegion);
   const filtered = regionJobs.filter(j => {
     const shiftOk = currentShift === "전체" || j["주야간"] === currentShift;
     const text = [j["시_도"], j["시_군_구"], j["제목"], j["주야간"]].join(" ").toLowerCase();
-    return shiftOk && (!query || text.includes(query));
+    const typeOk = currentType === "전체" || (j["구인유형"] || "일반 구인") === currentType;
+    return shiftOk && typeOk && (!query || text.includes(query));
   });
   const dayCount = jobs.filter(j => (j["주야간"] || "").includes("주간")).length;
   const nightCount = jobs.filter(j => (j["주야간"] || "").includes("야간")).length;
   document.getElementById("totalCount").innerText = `전체 공고 ${jobs.length}건`;
-  document.getElementById("shiftCount").innerText = `주간 ${dayCount} · 야간 ${nightCount}`;
+  const shiftCounts = ["주간", "야간", "주/야간", "근무시간 미상"].map(v => `${v} ${jobs.filter(j => j["주야간"] === v).length}`).join(" · ");
+  document.getElementById("shiftCount").innerText = shiftCounts;
+  document.getElementById("duplicateCount").innerText = `중복 의심 ${jobs.filter(j => j["중복의심"] === "중복 의심").length}건`;
   document.getElementById("listHeader").innerText = `${currentRegion} 구인 목록 · ${filtered.length}건`;
   document.getElementById("jobList").innerHTML = filtered.length ? filtered.map(j => {
     const shift = j["주야간"] || "근무시간 미상";
@@ -168,6 +175,8 @@ function renderJobs() {
     return `<div class="job-card">
       <span class="badge-loc">${j["시_도"] || "지역 미상"} · ${j["시_군_구"] || "세부지역 미상"}</span>
       <span class="badge-shift" style="color:${sColor}">[${shift}]</span>
+      <span class="badge-loc" style="background:#ecfdf5;color:#047857">${j["구인유형"] || "일반 구인"}</span>
+      ${j["중복의심"] === "중복 의심" ? `<span class="badge-loc" style="background:#fff7ed;color:#c2410c">중복 의심</span>` : ""}
       ${mode ? `<span class="badge-loc" style="background:#e0f2fe;color:#075985">${mode}</span>` : ""}
       <a class="job-title" href="${j["링크"]}" target="_blank" rel="noopener">${j["제목"]}</a>
       <div class="job-meta">네이버 카페 원문에서 상세 조건 확인</div>
