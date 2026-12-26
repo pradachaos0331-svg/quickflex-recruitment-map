@@ -89,7 +89,7 @@ const b=document.getElementById("refreshRequest"),m=document.getElementById("ref
 let idle="↻ 실시간 최신 구인글 불러오기"; let mode="recruitment", savedRecruitment=null, savedSeekers=[], epoch=0;
 const groups={"서울":"송파 강남 강동 강북 강서 관악 광진 구로 금천 노원 도봉 동대문 동작 마포 서대문 서초 성동 성북 양천 영등포 용산 은평 종로 중랑","경기":"군포 안성 수원 성남 분당 판교 의정부 안양 부천 광명 평택 동두천 안산 고양 일산 과천 구리 남양주 다산 오산 시흥 의왕 하남 용인 수지 기흥 처인 파주 이천 김포 화성 동탄 곤지암 양주 포천 여주 연천 가평 양평","인천":"계양 미추홀 남동 부평 연수 송도 청라 검단 영종 강화 옹진","부산":"해운대 사하 부산진 동래 사상 금정 연제 수영 기장 영도","대구":"달서 수성 달성","광주":"광산","대전":"유성 대덕","울산":"울주","강원":"춘천 원주 강릉 동해 태백 속초 삼척 홍천 횡성 영월 평창 정선 철원 화천 양구 인제 양양","충북":"청주 충주 제천 보은 옥천 영동 증평 진천 괴산 음성 단양","충남":"천안 공주 보령 아산 서산 논산 계룡 당진 금산 부여 서천 청양 홍성 예산 태안","전북":"전주 군산 익산 정읍 남원 김제 완주 진안 무주 장수 임실 순창 고창 부안","전남":"목포 여수 순천 나주 광양 담양 곡성 구례 고흥 보성 화순 장흥 강진 해남 영암 무안 함평 영광 장성 완도 진도 신안","경북":"포항 경주 김천 안동 구미 영주 영천 상주 문경 경산 의성 청송 영양 영덕 청도 고령 성주 칠곡 예천 봉화 울진 울릉","경남":"창원 마산 진해 진주 통영 사천 김해 밀양 거제 양산 의령 함안 창녕 남해 하동 산청 함양 거창 합천","제주":"서귀포","세종":""};
 const norm=t=>String(t||"").toLowerCase().replace(/[^0-9a-z가-힣]/g,"");
-const idOf=j=>String(j["링크"]||"").match(/articles\/(\d+)/)?.[1]||"";
+const idOf=j=>String(j["링크"]||"").match(/cafes\/\d+\/articles\/\d+/)?.[0]||"";
 function classify(t){
  if(/경기\s*광주/.test(t))return ["경기","광주"];
  if(/광주/.test(t)&&!/광주광역시|광산/.test(t))return null;
@@ -99,14 +99,14 @@ function classify(t){
  const hits=Object.entries(groups).flatMap(([r,ds])=>ds.split(" ").filter(d=>d&&t.includes(d)).map(d=>[r,d]));
  return hits.length&&new Set(hits.map(h=>h[0])).size===1?hits[0]:null;
 }
-function convert(a){
+function convert(a,cafeId=mode==="jobseeker"?"19801846":"31353120"){
  const t=String(a.title||"").trim(),c=norm(t);
  if(!/^\d+$/.test(String(a.id))||/공지|필독|라우트.*교환|라우트양도|노선교환|루트교환|구역교환|차량매매|차량판매|차량구매/.test(c))return null;
- if(mode==="jobseeker"){if(/모집|채용|구인|기사님모십/.test(c))return null;}else if(!/구인|모집|채용|급구|구합니다|구함/.test(t)||/구직|일자리구합니다/.test(c))return null;
+ if(mode==="jobseeker"){if(/모집|채용|구인|기사님모십|기사모십/.test(c))return null;}else if(!/구인|모집|채용|급구|구합니다|구함|모십니다/.test(t)||/구직|일자리구합니다/.test(c)||(cafeId==="19801846"&&!/구인|모집|채용|기사님모십|기사모십|팀원모십/.test(c)))return null;
  const loc=classify(t)||["기타/전국","세부지역 미상"];
  const day=/주간/.test(t),night=/야간|새벽|심야/.test(t);
  const type=/백업|대체기사|스페어/.test(t)?"백업기사":/고정|전담기사/.test(t)?"고정기사":/팀장|팀원|크루|2인\s*1조/.test(t)?"팀·크루":mode==="jobseeker"?"일반 구직":"일반 구인";
- return {"시_도":loc[0],"시_군_구":loc[1],"주야간":day&&night?"주/야간":day?"주간":night?"야간":"근무시간 미상","구인유형":type,"작성일":([a.published_at,a.writeDateTimestamp,a.writeDate,a.createdAt,a.timestamp,a.publishedAt,a.date].find(v=>postedTime({"작성일":v})>0)??""),"제목":t,"링크":"https://cafe.naver.com/f-e/cafes/"+(mode==="jobseeker"?"19801846":"31353120")+"/articles/"+a.id};
+ return {"시_도":loc[0],"시_군_구":loc[1],"주야간":day&&night?"주/야간":day?"주간":night?"야간":"근무시간 미상","구인유형":type,"작성일":([a.published_at,a.writeDateTimestamp,a.writeDate,a.createdAt,a.timestamp,a.publishedAt,a.date].find(v=>postedTime({"작성일":v})>0)??""),"제목":t,"링크":"https://cafe.naver.com/f-e/cafes/"+cafeId+"/articles/"+a.id};
 }
 let last=0,busy=false;
 window.jobMode="recruitment";
@@ -119,15 +119,17 @@ async function syncShared(manual=false){
  try{
   const res=await fetch("https://quickflex-refresh.chaoswe.workers.dev/"+(mode==="jobseeker"?(manual?"jobseekers/live":"jobseekers"):(manual?"live":"shared")),{cache:"no-store",signal:AbortSignal.timeout(20000)});
   const d=await res.json();if(!res.ok||d.status!=="success"||!Array.isArray(d.articles))throw Error("조회 실패");
+  let extra=[];let extraFailed=false;
+  if(mode==="recruitment"){try{const er=await fetch("https://quickflex-refresh.chaoswe.workers.dev/"+(manual?"jobseekers/live":"jobseekers"),{cache:"no-store",signal:AbortSignal.timeout(20000)});const ed=await er.json();if(!er.ok||ed.status!=="success"||!Array.isArray(ed.articles))throw Error("secondary");extra=ed.articles;}catch(e){extraFailed=true;}}
   if(mode==="jobseeker")jobs.splice(0,jobs.length); const ids=new Set(jobs.map(idOf)),titles=new Set(jobs.map(j=>norm(j["제목"]))),fresh=[];
-  for(const a of d.articles){const j=convert(a);if(!j)continue;const existing=jobs.find(k=>idOf(k)===idOf(j));if(existing&&postedTime(j))existing["작성일"]=j["작성일"];if(ids.has(idOf(j))||titles.has(norm(j["제목"])))continue;ids.add(idOf(j));titles.add(norm(j["제목"]));fresh.push(j);}
+  for(const [a,cafeId] of [...d.articles.map(a=>[a,mode==="jobseeker"?"19801846":"31353120"]),...extra.map(a=>[a,"19801846"])]){const j=convert(a,cafeId);if(!j)continue;const existing=jobs.find(k=>idOf(k)===idOf(j));if(existing&&postedTime(j))existing["작성일"]=j["작성일"];if(ids.has(idOf(j))||titles.has(norm(j["제목"])))continue;ids.add(idOf(j));titles.add(norm(j["제목"]));fresh.push(j);}
   jobs.unshift(...fresh);
   dedupeDisplayedJobs();
   document.querySelectorAll(".region-group").forEach(g=>{const p=g.querySelector(".region-path");if(p)p.setAttribute("fill",jobs.some(j=>j["시_도"]===g.dataset.region)?"#dbeafe":"#f1f5f9");});
   renderJobs();
   if(manual||fresh.length||!last){
    const source=d.source==="fallback"?"수집 실패 · 저장 데이터 사용":d.source==="live"?"실시간 수집":"공용 데이터";
-   m.textContent=source+" · "+(fresh.length?"신규 "+fresh.length+"건 추가":"추가할 신규 게시글 없음")+" · 조회 "+d.articles.length+"건 · "+new Date().toLocaleTimeString("ko-KR");
+   m.textContent=source+" · "+(fresh.length?"신규 "+fresh.length+"건 추가":"추가할 신규 게시글 없음")+" · 조회 "+(d.articles.length+extra.length)+"건"+(extraFailed?" · 추가 카페 조회 실패":"")+" · "+new Date().toLocaleTimeString("ko-KR");
   }
  }catch(e){if(manual||!last)m.textContent="공용 조회 실패 · 기존 정보 유지";}
  finally{busy=false;if(manual){b.disabled=false;b.style.opacity="1";b.textContent=idle;}}
@@ -297,7 +299,7 @@ function renderJobs() {
     const mode = (j["제목"] || "").includes("백업") ? "백업" : ((j["제목"] || "").includes("고정") ? "고정" : "");
     const title=String(j["제목"]||"");
     const details=[title.match(/(?:지원금|입사지원금)\s*[0-9０-９oO,.]+\s*(?:만원|만 원)/)?.[0],title.match(/(?:아파트|올아파트)\s*\d+\s*%/)?.[0],title.match(/주\s*\d\s*일/)?.[0],title.includes("고정휴무")?"고정휴무":null,title.includes("고정주차")?"고정주차":null].filter(Boolean);
-    const mobile=window.matchMedia("(max-width: 768px), (pointer: coarse)").matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); const link=articleNumber(j)?(mobile?"https://m.cafe.naver.com/ca-fe/web/cafes/":"https://cafe.naver.com/f-e/cafes/")+(window.jobMode==="jobseeker"?"19801846":"31353120")+"/articles/"+articleNumber(j):"#"; const target=mobile?"_self":"_blank";
+    const mobile=window.matchMedia("(max-width: 768px), (pointer: coarse)").matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); const link=articleNumber(j)?(mobile?"https://m.cafe.naver.com/ca-fe/web/cafes/":"https://cafe.naver.com/f-e/cafes/")+(String(j["링크"]||"").match(/cafes\/(\d+)\/articles\//)?.[1]||(window.jobMode==="jobseeker"?"19801846":"31353120"))+"/articles/"+articleNumber(j):"#"; const target=mobile?"_self":"_blank";
     return `<div class="job-card">
       <div class="job-head">${postedTime(j)&&Date.now()-postedTime(j)<86400000?'<span class="new-tag" title="게시 후 24시간 이내">NEW</span>':""}
       <span class="badge-shift" style="color:${sColor}">${escapeJobText(shift)}</span>
