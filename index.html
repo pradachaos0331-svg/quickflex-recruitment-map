@@ -285,15 +285,15 @@ function renderJobs() {
     const mode = (j["제목"] || "").includes("백업") ? "백업" : ((j["제목"] || "").includes("고정") ? "고정" : "");
     const title=String(j["제목"]||"");
     const details=[title.match(/(?:지원금|입사지원금)\s*[0-9０-９oO,.]+\s*(?:만원|만 원)/)?.[0],title.match(/(?:아파트|올아파트)\s*\d+\s*%/)?.[0],title.match(/주\s*\d\s*일/)?.[0],title.includes("고정휴무")?"고정휴무":null,title.includes("고정주차")?"고정주차":null].filter(Boolean);
-    const link=articleNumber(j)?"https://cafe.naver.com/f-e/cafes/"+(window.jobMode==="jobseeker"?"19801846":"31353120")+"/articles/"+articleNumber(j):"#";
+    const mobile=window.matchMedia("(max-width: 768px), (pointer: coarse)").matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); const link=articleNumber(j)?(mobile?"https://m.cafe.naver.com/ca-fe/web/cafes/":"https://cafe.naver.com/f-e/cafes/")+(window.jobMode==="jobseeker"?"19801846":"31353120")+"/articles/"+articleNumber(j):"#"; const target=mobile?"_self":"_blank";
     return `<div class="job-card">
       <div class="job-head">${recent.has(articleNumber(j))?'<span class="new-tag" title="최근 게시글 번호 상위 15건">NEW</span>':""}
       <span class="badge-shift" style="color:${sColor}">${escapeJobText(shift)}</span>
       <span class="badge-loc" style="background:#ecfdf5;color:#047857">${escapeJobText(j["구인유형"]||"일반 구인")}</span></div>
       <div class="job-place">${escapeJobText(j["시_도"]||"지역 미상")} · ${escapeJobText(j["시_군_구"]||"세부지역 미상")}</div>
-      <a class="job-title" href="${link}" target="_blank" rel="noopener">${escapeJobText(title)}</a>
+      <a class="job-title" href="${link}" target="${target}" rel="noopener">${escapeJobText(title)}</a>
       ${details.length?'<div class="job-detail">'+details.map(v=>'<span>'+escapeJobText(v)+'</span>').join("")+'</div>':""}
-      <a class="job-open" href="${link}" target="_blank" rel="noopener">게시글 원문 및 상세 조건 확인 ↗</a>
+      <a class="job-open" href="${link}" target="${target}" rel="noopener">게시글 원문 및 상세 조건 확인 ↗</a>
     </div>`;
   }).join("") : "<p style='color:#64748b;padding:18px 4px;'>조건에 맞는 게시글이 없습니다.</p>";
 }
