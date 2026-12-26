@@ -10,7 +10,7 @@ DATA.mkdir(exist_ok=True)
 DB = DATA / "jobs.json"
 INDEX = ROOT / "index.html"
 
-DEFAULT_BOARD = "https://cafe.naver.com/f-e/cafes/31353120?viewType=L&menuid=11"
+DEFAULT_BOARD = "https://cafe.naver.com/f-e/cafes/31353120/menus/11?viewType=L"
 
 def get_inputs():
     pages = int(os.getenv("PAGES_TO_SCRAPE", "10"))
