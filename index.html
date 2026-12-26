@@ -104,8 +104,31 @@ svgEl.innerHTML = regionsGeo.map(({ name, path }) => {
   </g>`;
 }).join("");
 
-// 모바일 브라우저 호환성: SVG getBBox() 호출을 제거해 지도 렌더링 중단 방지
-// 지역별 공고 수는 아래 목록/통계에서 표시하고, 지도 도형은 클릭 가능하게 유지.
+// 지역 이름 표시: 이름도 지역 도형과 같은 클릭 영역에 포함됩니다.
+document.querySelectorAll(".region-group").forEach(group => {
+  try {
+    const path = group.querySelector(".region-path");
+    if (!path || typeof path.getBBox !== "function") return;
+    const box = path.getBBox();
+    if (!box || !Number.isFinite(box.x) || box.width === 0 || box.height === 0) return;
+    const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    label.setAttribute("x", box.x + box.width / 2);
+    label.setAttribute("y", box.y + box.height / 2);
+    label.setAttribute("text-anchor", "middle");
+    label.setAttribute("dominant-baseline", "central");
+    label.setAttribute("font-size", box.width < 18 ? "7" : (box.width < 28 ? "8" : "10"));
+    label.setAttribute("font-weight", "700");
+    label.setAttribute("fill", "#1e3a8a");
+    label.setAttribute("stroke", "#ffffff");
+    label.setAttribute("stroke-width", "2.8");
+    label.setAttribute("paint-order", "stroke");
+    label.setAttribute("pointer-events", "none");
+    label.textContent = group.dataset.region;
+    group.appendChild(label);
+  } catch (e) {
+    // 위치 계산이 지원되지 않는 브라우저에서도 지도 자체는 표시합니다.
+  }
+});
 
 let currentShift = "전체";
 function selectRegion(region) {
