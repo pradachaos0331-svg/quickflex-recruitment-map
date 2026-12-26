@@ -119,6 +119,19 @@ def extract_company(title, body):
     m = re.match(r"\s*\[([^\]]{2,25}(?:로지스|물류|택배|대리점|㈜|주식회사)[^\]]*)\]", title)
     return m.group(1).strip() if m else ""
 
+def is_recruitment(title, body):
+    text = f"{title} {body}".lower()
+    exclude = ("라우트 교환", "루트 교환", "코스 교환", "노선 교환", "라우트 양도",
+               "루트 양도", "코스 양도", "노선 양도", "물량 양도", "차량 매매",
+               "차량 팝니다", "구인광고 아님", "구인글 아닙니다")
+    if any(word in text for word in exclude):
+        return False
+    positive = ("기사 모집", "기사모집", "기사님 모집", "기사님모집", "구인",
+                "모집합니다", "채용", "백업기사", "고정기사", "주간 기사",
+                "야간 기사", "배송기사", "택배기사", "퀵플렉스")
+    return any(word in text for word in positive)
+
+
 def same_recruitment(a, b):
     ta, tb = normalize_text(a.get("제목", "")), normalize_text(b.get("제목", ""))
     if not ta or not tb:
@@ -142,9 +155,12 @@ def same_recruitment(a, b):
 
 def main():
     board_url, pages = get_inputs()
-    jobs = old_jobs()
-    by_link = {canon(x.get("링크","")): i for i, x in enumerate(jobs) if x.get("링크")}
-    print(f"기존 공개 데이터 {len(jobs)}건 / 수집 페이지 {pages} / 로그인 없이 공개글만 수집")
+    previous_count = len(old_jobs())
+    # 새로 읽은 15페이지의 정상 구인글만으로 목록을 재구성한다.
+    # 수집 실패 또는 유효 구인글 0건이면 기존 파일은 덮어쓰지 않는다.
+    scraped_jobs = []
+    seen_links = set()
+    print(f"기존 공개 데이터 {previous_count}건 / 이번 실행은 {pages}페이지 신규 재구성")
     opts = webdriver.ChromeOptions()
     opts.add_argument("--headless=new")
     opts.add_argument("--no-sandbox")
@@ -155,6 +171,7 @@ def main():
     opts.add_argument("--disable-blink-features=AutomationControlled")
     driver = webdriver.Chrome(options=opts)
     found = 0
+    scanned_pages = 0
     try:
         for page in range(1, pages + 1):
             parts = urllib.parse.urlsplit(board_url)
@@ -174,6 +191,7 @@ def main():
                 if href:
                     u = canon(href)
                     if u not in links: links.append(u)
+            scanned_pages += 1
             print(f"  게시글 링크 {len(links)}개")
             for link in links:
                 try:
@@ -189,41 +207,52 @@ def main():
                     title = first_text(["h3.title_text",".ArticleTitle .title_text","h2.title","h1"])
                     body = first_text(["div.se-main-container","div.ContentRenderer","div.article_viewer","div#postViewArea"])
                     date = first_text(["span.date",".article_info .date",".ArticleDate"])
-                    writer = first_text(["button.nickname",".profile_info .nick"])
-                    if not title: continue
+                    writer = first_text(["button.nickname", ".profile_info .nick", ".ArticleWriter .nick", ".writer"])
+                    if not title:
+                        continue
+                    title = re.sub(r"\s+", " ", title).strip()
+                    if not is_recruitment(title, body):
+                        print("  비구인글 제외:", title[:60])
+                        continue
+                    if link in seen_links:
+                        continue
+                    seen_links.add(link)
                     sido, district = classify(title, body)
-                    item = {"작성일":date,"작성자":writer or "작성자 미상","제목":re.sub(r"\s+"," ",title).strip(),"본문":body,"링크":link,"시_도":sido,"시_군_구":district,"주야간":shift(title,body)}
-                    jobs.append(item); known.add(link); found += 1
-                    print("  신규:", title[:60])
+                    company = extract_company(title, body)
+                    item = {"작성일": date, "작성자": writer or "작성자 미상",
+                            "회사명": company, "제목": title, "본문": body,
+                            "링크": link, "시_도": sido, "시_군_구": district,
+                            "주야간": shift(title, body)}
+                    scraped_jobs.append(item)
+                    found += 1
+                    print("  수집:", title[:60)
                 except Exception as e:
                     print("  게시글 오류:", str(e)[:180])
     finally:
         driver.quit()
-    if not jobs:
-        raise RuntimeError("수집 결과가 0건이고 기존 데이터도 없어 사이트 데이터를 변경하지 않았습니다.")
-    # URL 중복을 먼저 제거하고, 회사명/작성자와 제목이 함께 일치하는 동일 구인만 통합
-    url_dedup = {}
-    for item in jobs:
-        link = canon(item.get("링크",""))
-        if link:
-            item["링크"] = link
-            url_dedup[link] = item
+    if scanned_pages == 0:
+        raise RuntimeError("게시판 페이지를 읽지 못했습니다. 기존 데이터는 그대로 보존합니다.")
+    if not scraped_jobs:
+        raise RuntimeError("15페이지에서 유효한 구인글을 찾지 못했습니다. 기존 데이터는 그대로 보존합니다.")
+
+    # URL 중복을 먼저 제거하고, 작성자 또는 회사명과 제목/근무조건이 일치하는 동일 구인만 통합
+    url_dedup = {item["링크"]: item for item in scraped_jobs}
     unique_jobs = []
     duplicate_count = 0
     for item in url_dedup.values():
-        match_index = next((i for i, kept in enumerate(unique_jobs) if same_recruitment(kept, item)), None)
+        match_index = next((i for i, kept in enumerate(unique_jobs)
+                            if same_recruitment(kept, item)), None)
         if match_index is None:
             unique_jobs.append(item)
-            continue
-        duplicate_count += 1
-        kept = unique_jobs[match_index]
-        # 같은 구인글이면 최신 수집 항목을 우선하고, 원문 링크 하나만 유지
-        if item.get("작성일") and (not kept.get("작성일") or item.get("작성일") > kept.get("작성일")):
-            unique_jobs[match_index] = item
-    jobs = unique_jobs
-    # 지도에는 중복 판정에 필요한 회사명/작성자와 표시 필드를 함께 보관
+        else:
+            duplicate_count += 1
+            kept = unique_jobs[match_index]
+            if item.get("작성일") and (not kept.get("작성일") or item["작성일"] > kept["작성일"]):
+                unique_jobs[match_index] = item
+
+    # 이번 실행에서 새로 수집한 구인글만 공개 데이터로 저장
     public_fields = ["시_도", "시_군_구", "주야간", "제목", "링크", "작성자", "회사명"]
-    jobs = [{key: item.get(key, "") for key in public_fields} for item in jobs]
+    jobs = [{key: item.get(key, "") for key in public_fields} for item in unique_jobs]
     DB.write_text(json.dumps(jobs, ensure_ascii=False, indent=2), encoding="utf-8")
     html = INDEX.read_text(encoding="utf-8")
     payload = json.dumps(jobs, ensure_ascii=False).replace("</", "<\\/")
@@ -231,6 +260,6 @@ def main():
     if n != 1:
         raise RuntimeError("index.html의 기존 jobs 데이터 위치를 찾지 못했습니다. 안전을 위해 페이지를 덮어쓰지 않았습니다.")
     INDEX.write_text(html, encoding="utf-8")
-    print(f"완료: 신규 {found}건 / 중복 제거 {duplicate_count}건 / 최종 {len(jobs)}건")
+    print(f"완료: 목록 페이지 {scanned_pages}/{pages} / 유효 구인글 {found}건 / 중복 제거 {duplicate_count}건 / 최종 {len(jobs)}건")
 if __name__ == "__main__":
     main()
