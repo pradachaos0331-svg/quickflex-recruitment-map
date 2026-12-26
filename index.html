@@ -23,7 +23,20 @@
   .job-card { border-bottom: 1px solid #e2e8f0; padding: 12px 0; }
   .badge-loc { background: #1e293b; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 13px; font-weight: bold; }
   .badge-shift { font-weight: bold; font-size: 13px; margin: 0 6px; }
+
   .job-title { color: #0369a1; font-weight: bold; text-decoration: none; font-size: 15px; display: inline-block; margin-top: 4px; }
+  .stats-strip { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 12px; }
+  .stat-pill { background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; border-radius:10px; padding:8px 11px; font-size:13px; font-weight:700; }
+  .search-wrap { margin:0 0 10px; }
+  .search-wrap input { width:100%; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:10px; padding:12px 13px; font-size:15px; background:#fff; }
+  .search-wrap input:focus { outline:2px solid #93c5fd; border-color:#2563eb; }
+  .filter-label { font-size:12px; color:#64748b; font-weight:700; margin:8px 0 5px; }
+  .job-card { border:1px solid #e2e8f0; border-radius:12px; padding:13px; margin:9px 0; background:#fff; }
+  .job-card:active { background:#f8fafc; }
+  .badge-shift { display:inline-block; margin:0 0 0 5px; }
+  .job-title { display:block; margin-top:8px; font-size:15px; line-height:1.55; }
+  .job-meta { color:#64748b; font-size:12px; margin-top:7px; }
+
 
   /* 모바일 우선 공개 지도 UI */
   .container { align-items:start; }
@@ -58,6 +71,14 @@
     <svg id="koreaMap" viewBox="35 30 430 520" role="img" aria-label="대한민국 전체 지도"></svg>
   </div>
   <div class="list-box">
+    <div class="stats-strip">
+      <div class="stat-pill" id="totalCount">전체 공고 0건</div>
+      <div class="stat-pill" id="shiftCount">주간 0 · 야간 0</div>
+    </div>
+    <div class="search-wrap"><input id="jobSearch" type="search" placeholder="지역·캠프·구인 키워드 검색" oninput="renderJobs()"></div>
+    <div class="filter-label">근무 시간</div>
+    <div class="filter-bar" id="shiftFilter"></div>
+    <div class="filter-label">지역 선택</div>
     <div class="filter-bar" id="filterBar"></div>
     <h3 id="listHeader" style="margin:0 0 12px 0; border-bottom:2px solid #1e293b; padding-bottom:8px;">전체 지역 구인 목록</h3>
     <div id="jobList"></div>
@@ -98,19 +119,49 @@ document.querySelectorAll(".region-group").forEach(group => {
   );
 });
 
+let currentShift = "전체";
 function selectRegion(region) {
   currentRegion = region;
   document.querySelectorAll(".region-group").forEach(g => g.classList.toggle("active", g.dataset.region === region));
-  const regions = ["전체", ...new Set(jobs.map(j => j["시_도"]))];
+  renderJobs();
+}
+function selectShift(shift) {
+  currentShift = shift;
+  renderJobs();
+}
+function renderJobs() {
+  const regions = ["전체", ...new Set(jobs.map(j => j["시_도"]).filter(Boolean))];
   document.getElementById("filterBar").innerHTML = regions.map(r =>
     `<button class="filter-btn ${r === currentRegion ? "active" : ""}" onclick="selectRegion('${r}')">${r}</button>`
   ).join("");
-  const filtered = region === "전체" ? jobs : jobs.filter(j => j["시_도"] === region);
-  document.getElementById("listHeader").innerText = `${region} 지역 구인 목록 (${filtered.length}건)`;
+  const shifts = ["전체", "주간", "야간", "주/야간"];
+  document.getElementById("shiftFilter").innerHTML = shifts.map(s =>
+    `<button class="filter-btn ${s === currentShift ? "active" : ""}" onclick="selectShift('${s}')">${s}</button>`
+  ).join("");
+  const query = (document.getElementById("jobSearch")?.value || "").trim().toLowerCase();
+  const regionJobs = currentRegion === "전체" ? jobs : jobs.filter(j => j["시_도"] === currentRegion);
+  const filtered = regionJobs.filter(j => {
+    const shiftOk = currentShift === "전체" || j["주야간"] === currentShift;
+    const text = [j["시_도"], j["시_군_구"], j["제목"], j["주야간"]].join(" ").toLowerCase();
+    return shiftOk && (!query || text.includes(query));
+  });
+  const dayCount = jobs.filter(j => (j["주야간"] || "").includes("주간")).length;
+  const nightCount = jobs.filter(j => (j["주야간"] || "").includes("야간")).length;
+  document.getElementById("totalCount").innerText = `전체 공고 ${jobs.length}건`;
+  document.getElementById("shiftCount").innerText = `주간 ${dayCount} · 야간 ${nightCount}`;
+  document.getElementById("listHeader").innerText = `${currentRegion} 구인 목록 · ${filtered.length}건`;
   document.getElementById("jobList").innerHTML = filtered.length ? filtered.map(j => {
-    const sColor = j["주야간"].includes("주간") ? "#1d4ed8" : (j["주야간"].includes("야간") ? "#dc2626" : "#475569");
-    return `<div class="job-card"><span class="badge-loc">${j["시_도"]} · ${j["시_군_구"]}</span> <span class="badge-shift" style="color:${sColor}">[${j["주야간"]}]</span><br><a class="job-title" href="${j["링크"]}" target="_blank">${j["제목"]}</a></div>`;
-  }).join("") : "<p style='color:#64748b;'>해당 지역에 등록된 구인글이 없습니다.</p>";
+    const shift = j["주야간"] || "근무시간 미상";
+    const sColor = shift.includes("주간") ? "#1d4ed8" : (shift.includes("야간") ? "#dc2626" : "#475569");
+    const mode = (j["제목"] || "").includes("백업") ? "백업" : ((j["제목"] || "").includes("고정") ? "고정" : "");
+    return `<div class="job-card">
+      <span class="badge-loc">${j["시_도"] || "지역 미상"} · ${j["시_군_구"] || "세부지역 미상"}</span>
+      <span class="badge-shift" style="color:${sColor}">[${shift}]</span>
+      ${mode ? `<span class="badge-loc" style="background:#e0f2fe;color:#075985">${mode}</span>` : ""}
+      <a class="job-title" href="${j["링크"]}" target="_blank" rel="noopener">${j["제목"]}</a>
+      <div class="job-meta">네이버 카페 원문에서 상세 조건 확인</div>
+    </div>`;
+  }).join("") : "<p style='color:#64748b;padding:18px 4px;'>조건에 맞는 구인글이 없습니다.</p>";
 }
 selectRegion("전체");
 </script>
