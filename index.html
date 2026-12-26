@@ -64,17 +64,41 @@
   <div style="font-size:13px; color:#cbd5e1; margin-top:3px;">지입사기·차량강매 없는 검증된 공식 대리점 바로 확인</div>
   <a href="https://coupick.or.kr" target="_blank">👉 쿠픽 공식 플랫폼 바로가기</a>
 </div>
-<section id="refreshPanel" style="max-width:1068px;margin:12px auto;padding:12px 16px;text-align:center">
-<button id="refreshRequest" type="button" style="background:#1d4ed8;color:white;border:0;border-radius:10px;padding:13px 24px;font-size:16px;font-weight:bold;cursor:pointer">↻ 실시간 구인정보 갱신 요청</button>
-<p id="refreshMessage" role="status" style="font-size:13px;color:#475569;margin:8px 0">전체 사용자 공통 5분 제한 · 수집 및 배포에 시간이 걸립니다.</p>
-<button id="refreshReload" type="button" style="display:block;width:100%;box-sizing:border-box;border:0;background:#047857;color:#fff;border-radius:12px;padding:17px 16px;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 3px 8px #04785733">↻ 최신 구인글 불러오기</button><p style="font-size:13px;color:#475569;margin:8px 0 0">수집 완료 후 최신 구인글을 확인하세요.</p>
+<section id="refreshPanel" data-published="0" style="max-width:1068px;margin:12px auto;padding:12px 16px;text-align:center">
+<button id="refreshRequest" type="button" style="display:block;width:100%;box-sizing:border-box;border:0;background:#047857;color:#fff;border-radius:12px;padding:17px 16px;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 3px 8px #04785733">↻ 실시간 최신 구인글 불러오기</button>
+<p id="refreshMessage" role="status" aria-live="polite" style="font-size:13px;color:#475569;margin:8px 0">한 번의 클릭으로 자동 갱신 · 전체 사용자 공통 5분 제한</p>
 </section>
 <script>
 (function(){
-const b=document.getElementById("refreshRequest"), m=document.getElementById("refreshMessage");
-document.getElementById("refreshReload").onclick=()=>{const u=new URL(location.href);u.searchParams.set("v",Date.now());location.href=u.href;};
-b.onclick=async()=>{b.disabled=true;m.textContent="수집 요청 중...";
-try{const r=await fetch("https://quickflex-refresh.chaoswe.workers.dev/refresh",{method:"POST"});const d=await r.json();m.textContent=d.message||"요청 결과를 확인할 수 없습니다.";if(r.status===202)m.textContent+=" · 수집 및 배포 후 최신 구인글 불러오기 버튼을 눌러 주세요."; }catch(e){m.textContent="연결 오류입니다. 잠시 후 다시 시도해 주세요.";}finally{setTimeout(()=>{b.disabled=false;},5000);}};
+const b=document.getElementById("refreshRequest"),m=document.getElementById("refreshMessage"),panel=document.getElementById("refreshPanel");
+const idle="↻ 실시간 최신 구인글 불러오기";
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+b.onclick=async()=>{
+ b.disabled=true;b.style.opacity=".65";b.textContent="구인정보 갱신 중…";m.textContent="수집 요청 중…";
+ const baseline=Number(panel.dataset.published||0);
+ try{
+  const r=await fetch("https://quickflex-refresh.chaoswe.workers.dev/refresh",{method:"POST"});
+  const d=await r.json();
+  if(r.status!==202&&r.status!==429){m.textContent=d.message||"수집 요청 실패. 다시 시도해 주세요.";return;}
+  const start=Date.now();
+  while(Date.now()-start<30*60*1000){
+   const elapsed=Math.floor((Date.now()-start)/1000);
+   m.textContent=(r.status===429?"최근 요청의 갱신 결과 확인 중":"수집 및 배포 완료 대기 중")+" · "+Math.floor(elapsed/60)+"분 "+elapsed%60+"초";
+   try{
+    const u=new URL(location.href);u.searchParams.set("v",Date.now());
+    const res=await fetch(u.href,{cache:"no-store"});
+    if(res.ok){
+     const doc=new DOMParser().parseFromString(await res.text(),"text/html");
+     const next=Number(doc.getElementById("refreshPanel")?.dataset.published||0);
+     if(next>baseline){m.textContent="최신 구인정보 반영 완료!";location.replace(u.href);return;}
+    }
+   }catch(e){}
+   await sleep(15000);
+  }
+  m.textContent="아직 새 배포가 확인되지 않았습니다. 잠시 후 다시 시도해 주세요.";
+ }catch(e){m.textContent="연결 오류입니다. 잠시 후 다시 시도해 주세요.";}
+ finally{b.disabled=false;b.style.opacity="1";b.textContent=idle;}
+};
 })();
 </script>
 <div class="container">
