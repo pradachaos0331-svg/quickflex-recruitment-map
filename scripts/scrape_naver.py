@@ -91,12 +91,24 @@ def classify(title, body):
 
 def shift(title, body):
     t = title + " " + body
-    day = "주간" in t
-    night = any(k in t for k in ("야간","새벽","심야"))
+    day = any(k in t for k in ("주간", "오전배송", "오전 배송", "아침배송"))
+    night = any(k in t for k in ("야간", "새벽", "심야", "밤배송"))
     if day and night: return "주/야간"
     if day: return "주간"
     if night: return "야간"
     return "근무시간 미상"
+
+def recruitment_type(title, body):
+    t = f"{title} {body}"
+    if any(k in t for k in ("백업", "대체기사", "대체 기사")):
+        return "백업기사"
+    if any(k in t for k in ("고정기사", "고정 기사", "고정 팀원", "고정으로")):
+        return "고정기사"
+    if any(k in t for k in ("팀원 모집", "팀원모집", "크루 모집", "크루모집", "팀·크루")):
+        return "팀·크루"
+    if any(k in t for k in ("벤더 모집", "업체 모집", "영업점 모집", "대리점 모집")):
+        return "업체·영업점"
+    return "일반 구인"
 
 
 def normalize_text(value):
@@ -120,16 +132,23 @@ def extract_company(title, body):
     return m.group(1).strip() if m else ""
 
 def is_recruitment(title, body):
-    text = f"{title} {body}".lower()
-    exclude = ("라우트 교환", "루트 교환", "코스 교환", "노선 교환", "라우트 양도",
+    title_text = re.sub(r"\\s+", " ", title or "").strip().lower()
+    text = f"{title_text} {body or ''}".lower()
+    # 공지·정보·성명·토론 글은 본문에 구인 단어가 있어도 제외
+    exclude = ("공지", "필독", "안내", "운영 방향", "게시 기준", "규정 준수",
+               "성명문", "성명서", "입문자", "정보 공유", "정보글", "후기",
+               "라우트 교환", "루트 교환", "코스 교환", "노선 교환", "라우트 양도",
                "루트 양도", "코스 양도", "노선 양도", "물량 양도", "차량 매매",
                "차량 팝니다", "구인광고 아님", "구인글 아닙니다")
-    if any(word in text for word in exclude):
+    if any(word in title_text for word in exclude) or any(word in text for word in
+            ("구인광고 아님", "구인글 아닙니다", "라우트 교환", "루트 교환", "코스 교환", "노선 교환")):
         return False
-    positive = ("기사 모집", "기사모집", "기사님 모집", "기사님모집", "구인",
-                "모집합니다", "채용", "백업기사", "고정기사", "주간 기사",
-                "야간 기사", "배송기사", "택배기사")
-    return any(word in text for word in positive)
+    # 제목 자체에 실제 채용 의사가 드러나는 경우만 수집
+    positive = ("모집", "모십니다", "구합니다", "구인", "채용", "기사님 찾습니다",
+                "기사 찾습니다", "기사님을 찾습니다", "기사님 모집", "기사 모집",
+                "백업기사", "백업 기사", "고정기사", "고정 기사", "팀원 모집",
+                "팀원모집", "배송기사 모집", "택배기사 모집")
+    return any(word in title_text for word in positive)
 
 
 def same_recruitment(a, b):
@@ -261,7 +280,7 @@ def main():
                     item = {"작성일": date, "작성자": writer or "작성자 미상",
                             "회사명": company, "제목": title, "본문": body,
                             "링크": link, "시_도": sido, "시_군_구": district,
-                            "주야간": shift(title, body)}
+                            "주야간": shift(title, body), "구인유형": recruitment_type(title, body)}
                     scraped_jobs.append(item)
                     found += 1
                     print("  수집:", title[:60])
@@ -290,7 +309,7 @@ def main():
                 unique_jobs[match_index] = item
 
     # 이번 실행에서 새로 수집한 구인글만 공개 데이터로 저장
-    public_fields = ["시_도", "시_군_구", "주야간", "제목", "링크", "작성자", "회사명"]
+    public_fields = ["시_도", "시_군_구", "주야간", "구인유형", "제목", "링크", "작성자", "회사명"]
     jobs = [{key: item.get(key, "") for key in public_fields} for item in unique_jobs]
     html = INDEX.read_text(encoding="utf-8")
     payload = json.dumps(jobs, ensure_ascii=False).replace("</", "<\\/")
