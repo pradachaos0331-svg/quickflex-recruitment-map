@@ -135,9 +135,9 @@ window.addEventListener("DOMContentLoaded",()=>{
 });
 })();
 </script>
-<div class="container">
+<section style="max-width:1068px;margin:12px auto;padding:12px 16px"><div class="filter-bar" id="marketMode"><button class="filter-btn active" onclick="setMarketMode('jobs')">구인정보</button><button class="filter-btn" onclick="setMarketMode('seekers')">구직정보</button><button class="filter-btn" onclick="setMarketMode('all')">전체</button></div><p id="seekerStatus" role="status">구직 기능 테스트 · 예시 데이터만 표시</p></section><div class="container">
   <div class="map-box">
-    <h3 style="margin:0 0 8px 0;">🗺️ 전국 지역별 구인 현황</h3><div class="map-legend">숫자 = 구인 건수 · 진한 파랑 = 공고 많음 · 선택 지역은 주황 테두리</div>
+    <h3 style="margin:0 0 8px 0;">🗺️ 전국 지역별 구인 현황</h3><div class="map-legend">구인 / 구직 건수 · 구직 모드 주황색 · 선택 지역은 주황 테두리</div>
     <p style="font-size:12px; color:#64748b; margin:0 0 10px 0;">지도 위 지역을 클릭하면 해당 구인글만 표시됩니다.</p>
     <svg id="koreaMap" viewBox="35 30 430 520" role="img" aria-label="대한민국 전체 지도"></svg>
   </div>
@@ -169,6 +169,10 @@ function dedupeDisplayedJobs(){
  jobs.splice(0,jobs.length,...clean);
 }
 dedupeDisplayedJobs();
+const seekerDemo=[{"시_도":"경기","시_군_구":"김포","주야간":"야간","구인유형":"고정기사","제목":"[예시] 김포 야간 고정 근무 희망","링크":"","kind":"seeker"},{"시_도":"부산","시_군_구":"해운대","주야간":"주간","구인유형":"백업기사","제목":"[예시] 부산 주간 백업 희망","링크":"","kind":"seeker"}];
+let marketMode="jobs";
+function visibleJobs(){return marketMode==="jobs"?jobs:marketMode==="seekers"?seekerDemo:[...jobs,...seekerDemo];}
+function setMarketMode(mode){marketMode=mode;currentType="전체";document.querySelectorAll("#marketMode button").forEach((b,i)=>b.classList.toggle("active",["jobs","seekers","all"][i]===mode));renderJobs();}
 const regionsGeo = window.koreaMapData && window.koreaMapData.regions
   ? window.koreaMapData.regions
   : [];
@@ -234,19 +238,19 @@ function toggleFavorite(){
 }
 function goFavorite(){if(favorite)selectRegion(favorite);else alert("먼저 관심 지역을 저장해 주세요.");}
 function updateMapCounts(){
- const matching=jobs.filter(j=>(currentShift==="전체"||j["주야간"]===currentShift)&&(currentType==="전체"||(j["구인유형"]||"일반 구인")===currentType));
+ const matching=visibleJobs().filter(j=>(currentShift==="전체"||j["주야간"]===currentShift)&&(currentType==="전체"||(j["구인유형"]||"일반 구인")===currentType));
  const counts={};matching.forEach(j=>counts[j["시_도"]]=(counts[j["시_도"]]||0)+1);
  const max=Math.max(1,...Object.values(counts));
  document.querySelectorAll(".region-group").forEach(g=>{
   const n=counts[g.dataset.region]||0,p=g.querySelector(".region-path"),l=g.querySelector(".region-label");
   if(p)p.setAttribute("fill",!n?"#f1f5f9":n/max>.65?"#2563eb":n/max>.3?"#60a5fa":"#bfdbfe");
-  if(l)l.textContent=g.dataset.region+" "+n;
+  if(l){const q=matching.filter(j=>j["시_도"]===g.dataset.region&&j.kind==="seeker").length;l.textContent=g.dataset.region+" "+(marketMode==="all"?(n-q)+"/"+q:n);}if(p&&marketMode==="seekers"&&n)p.setAttribute("fill","#fdba74");
  });
 }
 function renderJobs() {
  updateMapCounts();
  document.getElementById("favoriteRegion").textContent=favorite===currentRegion?"★ 관심 지역 해제":favorite?"☆ 관심 지역 변경 ("+favorite+")":"☆ 관심 지역 저장";
-  const regions = ["전체", ...new Set(jobs.map(j => j["시_도"]).filter(Boolean))];
+  const regions = ["전체", ...new Set(visibleJobs().map(j => j["시_도"]).filter(Boolean))];
   document.getElementById("filterBar").innerHTML = regions.map(r =>
     `<button class="filter-btn ${r === currentRegion ? "active" : ""}" onclick="selectRegion('${r}')">${r}</button>`
   ).join("");
@@ -256,10 +260,10 @@ function renderJobs() {
   ).join("");
   const types = ["전체", "고정기사", "백업기사", "팀·크루", "업체·영업점", "일반 구인"];
   document.getElementById("typeFilter").innerHTML = types.map(t =>
-    `<button class="filter-btn ${t === currentType ? "active" : ""}" onclick="selectType('${t}')">${t} ${t === "전체" ? jobs.length : jobs.filter(j => (j["구인유형"] || "일반 구인") === t).length}</button>`
+    `<button class="filter-btn ${t === currentType ? "active" : ""}" onclick="selectType('${t}')">${t} ${t === "전체" ? visibleJobs().length : visibleJobs().filter(j => (j["구인유형"] || "일반 구인") === t).length}</button>`
   ).join("");
   const query = (document.getElementById("jobSearch")?.value || "").trim().toLowerCase();
-  const regionJobs = currentRegion === "전체" ? jobs : jobs.filter(j => j["시_도"] === currentRegion);
+  const regionJobs = currentRegion === "전체" ? visibleJobs() : visibleJobs().filter(j => j["시_도"] === currentRegion);
   const filtered = regionJobs.filter(j => {
     const shiftOk = currentShift === "전체" || j["주야간"] === currentShift;
     const text = [j["시_도"], j["시_군_구"], j["제목"], j["주야간"]].join(" ").toLowerCase();
@@ -267,13 +271,13 @@ function renderJobs() {
     return shiftOk && typeOk && (!query || text.includes(query));
   });
   filtered.sort((a,b)=>(document.getElementById("sortJobs").value==="old"?1:-1)*(articleNumber(a)-articleNumber(b)));
-  const recent=new Set([...jobs].sort((a,b)=>articleNumber(b)-articleNumber(a)).slice(0,15).map(articleNumber));
-  const dayCount = jobs.filter(j => (j["주야간"] || "").includes("주간")).length;
-  const nightCount = jobs.filter(j => (j["주야간"] || "").includes("야간")).length;
-  document.getElementById("totalCount").innerText = `전체 공고 ${jobs.length}건`;
-  const shiftCounts = ["주간", "야간", "주/야간", "근무시간 미상"].map(v => `${v} ${jobs.filter(j => j["주야간"] === v).length}`).join(" · ");
+  const recent=new Set([...visibleJobs()].sort((a,b)=>articleNumber(b)-articleNumber(a)).slice(0,15).map(articleNumber));
+  const dayCount = visibleJobs().filter(j => (j["주야간"] || "").includes("주간")).length;
+  const nightCount = visibleJobs().filter(j => (j["주야간"] || "").includes("야간")).length;
+  document.getElementById("totalCount").innerText = `전체 공고 ${visibleJobs().length}건`;
+  const shiftCounts = ["주간", "야간", "주/야간", "근무시간 미상"].map(v => `${v} ${visibleJobs().filter(j => j["주야간"] === v).length}`).join(" · ");
   document.getElementById("shiftCount").innerText = shiftCounts;
-  document.getElementById("listHeader").innerText = `${currentRegion} 구인 목록 · ${filtered.length}건`;
+  document.getElementById("listHeader").innerText = `${currentRegion} ${marketMode==="jobs"?"구인":marketMode==="seekers"?"구직":"구인·구직"} 목록 · ${filtered.length}건`;
   document.getElementById("jobList").innerHTML = filtered.length ? filtered.map(j => {
     const shift = j["주야간"] || "근무시간 미상";
     const sColor = shift.includes("주간") ? "#1d4ed8" : (shift.includes("야간") ? "#dc2626" : "#475569");
@@ -281,6 +285,7 @@ function renderJobs() {
     const title=String(j["제목"]||"");
     const details=[title.match(/(?:지원금|입사지원금)\s*[0-9０-９oO,.]+\s*(?:만원|만 원)/)?.[0],title.match(/(?:아파트|올아파트)\s*\d+\s*%/)?.[0],title.match(/주\s*\d\s*일/)?.[0],title.includes("고정휴무")?"고정휴무":null,title.includes("고정주차")?"고정주차":null].filter(Boolean);
     const link=articleNumber(j)?"https://cafe.naver.com/f-e/cafes/31353120/articles/"+articleNumber(j):"#";
+    if(j.kind==="seeker")return `<div class="job-card" style="border-left:4px solid #ea580c"><div class="job-head"><span class="badge-loc" style="background:#ffedd5;color:#9a3412">구직 · 예시</span><span>${escapeJobText(shift)}</span></div><div class="job-place">${escapeJobText(j["시_도"])} · ${escapeJobText(j["시_군_구"])}</div><div>${escapeJobText(title)}</div></div>`;
     return `<div class="job-card">
       <div class="job-head">${recent.has(articleNumber(j))?'<span class="new-tag" title="최근 게시글 번호 상위 15건">NEW</span>':""}
       <span class="badge-shift" style="color:${sColor}">${escapeJobText(shift)}</span>
@@ -295,7 +300,7 @@ function renderJobs() {
 selectRegion(regionsGeo.some(r=>r.name===favorite)?favorite:"전체");
 </script>
 <script>
-if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.log("PWA registration:", err))); }
+// Service worker disabled in preview branch.
 </script>
 </body>
 </html>
