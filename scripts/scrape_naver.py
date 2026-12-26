@@ -1,6 +1,5 @@
 import os, re, json, time, sys, urllib.parse
 from pathlib import Path
-import pandas as pd
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 
@@ -166,19 +165,10 @@ def main():
         link = canon(item.get("링크",""))
         if link: dedup[link] = item
     jobs = list(dedup.values())
+    # 공개 지도에는 지도 표시용 최소 필드만 저장한다.
+    public_fields = ["시_도", "시_군_구", "주야간", "제목", "링크"]
+    jobs = [{key: item.get(key, "") for key in public_fields} for item in jobs]
     DB.write_text(json.dumps(jobs, ensure_ascii=False, indent=2), encoding="utf-8")
-    df = pd.DataFrame(jobs)
-    cols = ["작성일","시_도","시_군_구","주야간","제목","링크"]
-    for col in cols:
-        if col not in df: df[col] = ""
-    df[cols].to_excel(DATA / "jobs.xlsx", index=False)
-    lines = [f"쿠택몬 전국 퀵플렉스 구인정보 / 총 {len(jobs)}건",""]
-    for sido, group in df.groupby("시_도", sort=False):
-        lines += [f"■ {sido} ({len(group)}건)"]
-        for _, row in group.iterrows():
-            lines += [f"- [{row['시_군_구']} / {row['주야간']}] {row['제목']}", f"  {row['링크']}"]
-        lines.append("")
-    (DATA / "jobs.txt").write_text("\n".join(lines), encoding="utf-8")
     html = INDEX.read_text(encoding="utf-8")
     payload = json.dumps(jobs, ensure_ascii=False).replace("</", "<\\/")
     html, n = re.subn(r"const\s+jobs\s*=\s*\[.*?\];", "const jobs = " + payload + ";", html, count=1, flags=re.S)
