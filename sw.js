@@ -1,4 +1,4 @@
-const CACHE_NAME = "kutekmon-v3";
+const CACHE_NAME = "kutekmon-v4";
 const CORE = ["./", "./index.html", "./korea-map-data.js", "./mobile-job-links.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
