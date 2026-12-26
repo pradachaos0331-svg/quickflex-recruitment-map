@@ -106,7 +106,7 @@ function convert(a){
  const loc=classify(t)||["기타/전국","세부지역 미상"];
  const day=/주간/.test(t),night=/야간|새벽|심야/.test(t);
  const type=/백업|대체기사|스페어/.test(t)?"백업기사":/고정|전담기사/.test(t)?"고정기사":/팀장|팀원|크루|2인\s*1조/.test(t)?"팀·크루":mode==="jobseeker"?"일반 구직":"일반 구인";
- return {"시_도":loc[0],"시_군_구":loc[1],"주야간":day&&night?"주/야간":day?"주간":night?"야간":"근무시간 미상","구인유형":type,"작성일":a.writeDateTimestamp??a.writeDate??a.createdAt??a.timestamp??a.publishedAt??a.date??"","제목":t,"링크":"https://cafe.naver.com/f-e/cafes/"+(mode==="jobseeker"?"19801846":"31353120")+"/articles/"+a.id};
+ return {"시_도":loc[0],"시_군_구":loc[1],"주야간":day&&night?"주/야간":day?"주간":night?"야간":"근무시간 미상","구인유형":type,"작성일":(mode==="jobseeker"?[a.published_at,a.writeDateTimestamp,a.writeDate,a.createdAt,a.timestamp,a.publishedAt,a.date].find(v=>v!=null&&v!=="")??"":(a.writeDateTimestamp??a.writeDate??a.createdAt??a.timestamp??a.publishedAt??a.date??"")),"제목":t,"링크":"https://cafe.naver.com/f-e/cafes/"+(mode==="jobseeker"?"19801846":"31353120")+"/articles/"+a.id};
 }
 let last=0,busy=false;
 window.jobMode="recruitment";
