@@ -135,7 +135,7 @@ window.addEventListener("DOMContentLoaded",()=>{
 });
 })();
 </script>
-<section style="max-width:1068px;margin:12px auto;padding:12px 16px"><div class="filter-bar" id="marketMode"><button class="filter-btn active" onclick="setMarketMode('jobs')">구인정보</button><button class="filter-btn" onclick="setMarketMode('seekers')">구직정보</button><button class="filter-btn" onclick="setMarketMode('all')">전체</button></div><p id="seekerStatus" role="status">구직 기능 테스트 · 예시 데이터만 표시</p></section><div class="container">
+<section style="max-width:1068px;margin:12px auto;padding:12px 16px"><div class="filter-bar" id="marketMode"><button class="filter-btn active" onclick="setMarketMode('jobs')">구인정보</button><button class="filter-btn" onclick="setMarketMode('seekers')">구직정보</button><button class="filter-btn" onclick="setMarketMode('all')">전체</button></div><p id="seekerStatus" role="status">구직 집계 테스트 · 12월 26일 수집 · 제목 기반 미검증 후보</p></section><div class="container">
   <div class="map-box">
     <h3 style="margin:0 0 8px 0;">🗺️ 전국 지역별 구인 현황</h3><div class="map-legend">구인 / 구직 건수 · 구직 모드 주황색 · 선택 지역은 주황 테두리</div>
     <p style="font-size:12px; color:#64748b; margin:0 0 10px 0;">지도 위 지역을 클릭하면 해당 구인글만 표시됩니다.</p>
@@ -169,7 +169,8 @@ function dedupeDisplayedJobs(){
  jobs.splice(0,jobs.length,...clean);
 }
 dedupeDisplayedJobs();
-const seekerDemo=[{"시_도":"경기","시_군_구":"김포","주야간":"야간","구인유형":"고정기사","제목":"[예시] 김포 야간 고정 근무 희망","링크":"","kind":"seeker"},{"시_도":"부산","시_군_구":"해운대","주야간":"주간","구인유형":"백업기사","제목":"[예시] 부산 주간 백업 희망","링크":"","kind":"seeker"}];
+const seekerCounts={"충남":8,"경기":203,"미분류":211,"부산":43,"대전":7,"경남":30,"서울":32,"대구":33,"충북":5,"인천":46,"전남":13,"경북":13,"전북":5,"광주":4,"강원":2,"울산":4,"제주":5};
+const seekerDemo=[];
 let marketMode="jobs";
 function visibleJobs(){return marketMode==="jobs"?jobs:marketMode==="seekers"?seekerDemo:[...jobs,...seekerDemo];}
 function setMarketMode(mode){marketMode=mode;currentType="전체";document.querySelectorAll("#marketMode button").forEach((b,i)=>b.classList.toggle("active",["jobs","seekers","all"][i]===mode));renderJobs();}
@@ -237,6 +238,19 @@ function toggleFavorite(){
  renderJobs();
 }
 function goFavorite(){if(favorite)selectRegion(favorite);else alert("먼저 관심 지역을 저장해 주세요.");}
+function renderSeekerSummary(){
+ document.getElementById("shiftFilter").style.display="none";
+ document.getElementById("typeFilter").style.display="none";
+ document.getElementById("totalCount").textContent="구직 후보 664건";
+ document.getElementById("shiftCount").textContent="주간 80 · 야간 152 · 주/야간 5 · 미분류 427";
+ const q=(document.getElementById("jobSearch").value||"").trim();
+ const names=["전체",...Object.keys(seekerCounts)];
+ document.getElementById("filterBar").innerHTML=names.map(r=>'<button class="filter-btn '+(r===currentRegion?"active":"")+'" onclick="selectRegion(\''+r+'\')">'+r+'</button>').join("");
+ document.querySelectorAll(".region-group").forEach(g=>{const n=seekerCounts[g.dataset.region]||0;g.querySelector(".region-path").setAttribute("fill",n?"#fdba74":"#f1f5f9");const l=g.querySelector(".region-label");if(l)l.textContent=g.dataset.region+" "+n;});
+ const rows=Object.entries(seekerCounts).filter(([r])=>(currentRegion==="전체"||r===currentRegion)&&(!q||r.includes(q))).sort((a,b)=>b[1]-a[1]);
+ document.getElementById("listHeader").textContent=currentRegion+" 구직 후보 집계";
+ document.getElementById("jobList").innerHTML=rows.map(([r,n])=>'<div class="job-card" style="border-left:4px solid #ea580c"><strong>'+r+'</strong> · '+n+'건 <div class="job-meta">제목 기반 미검증 집계</div></div>').join("")||"해당 지역 집계 없음";
+}
 function updateMapCounts(){
  const matching=visibleJobs().filter(j=>(currentShift==="전체"||j["주야간"]===currentShift)&&(currentType==="전체"||(j["구인유형"]||"일반 구인")===currentType));
  const counts={};matching.forEach(j=>counts[j["시_도"]]=(counts[j["시_도"]]||0)+1);
@@ -244,10 +258,12 @@ function updateMapCounts(){
  document.querySelectorAll(".region-group").forEach(g=>{
   const n=counts[g.dataset.region]||0,p=g.querySelector(".region-path"),l=g.querySelector(".region-label");
   if(p)p.setAttribute("fill",!n?"#f1f5f9":n/max>.65?"#2563eb":n/max>.3?"#60a5fa":"#bfdbfe");
-  if(l){const q=matching.filter(j=>j["시_도"]===g.dataset.region&&j.kind==="seeker").length;l.textContent=g.dataset.region+" "+(marketMode==="all"?(n-q)+"/"+q:n);}if(p&&marketMode==="seekers"&&n)p.setAttribute("fill","#fdba74");
+  if(l){const q=seekerCounts[g.dataset.region]||0;l.textContent=g.dataset.region+" "+(marketMode==="all"?n+"/"+q:n);}if(p&&marketMode==="seekers"&&n)p.setAttribute("fill","#fdba74");
  });
 }
 function renderJobs() {
+ if(marketMode==="seekers"){renderSeekerSummary();return;}
+ document.getElementById("shiftFilter").style.display="";document.getElementById("typeFilter").style.display="";
  updateMapCounts();
  document.getElementById("favoriteRegion").textContent=favorite===currentRegion?"★ 관심 지역 해제":favorite?"☆ 관심 지역 변경 ("+favorite+")":"☆ 관심 지역 저장";
   const regions = ["전체", ...new Set(visibleJobs().map(j => j["시_도"]).filter(Boolean))];
@@ -274,10 +290,10 @@ function renderJobs() {
   const recent=new Set([...visibleJobs()].sort((a,b)=>articleNumber(b)-articleNumber(a)).slice(0,15).map(articleNumber));
   const dayCount = visibleJobs().filter(j => (j["주야간"] || "").includes("주간")).length;
   const nightCount = visibleJobs().filter(j => (j["주야간"] || "").includes("야간")).length;
-  document.getElementById("totalCount").innerText = `전체 공고 ${visibleJobs().length}건`;
+  document.getElementById("totalCount").innerText = marketMode==="all"?`구인 ${jobs.length}건 · 구직 후보 664건`:`전체 공고 ${jobs.length}건`;
   const shiftCounts = ["주간", "야간", "주/야간", "근무시간 미상"].map(v => `${v} ${visibleJobs().filter(j => j["주야간"] === v).length}`).join(" · ");
   document.getElementById("shiftCount").innerText = shiftCounts;
-  document.getElementById("listHeader").innerText = `${currentRegion} ${marketMode==="jobs"?"구인":marketMode==="seekers"?"구직":"구인·구직"} 목록 · ${filtered.length}건`;
+  document.getElementById("listHeader").innerText = `${currentRegion} ${marketMode==="jobs"?"구인":"구인 (구직 집계는 지도 표시)"} 목록 · ${filtered.length}건`;
   document.getElementById("jobList").innerHTML = filtered.length ? filtered.map(j => {
     const shift = j["주야간"] || "근무시간 미상";
     const sColor = shift.includes("주간") ? "#1d4ed8" : (shift.includes("야간") ? "#dc2626" : "#475569");
