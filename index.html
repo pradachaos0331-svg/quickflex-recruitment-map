@@ -106,7 +106,7 @@ function convert(a){
  const loc=classify(t)||["기타/전국","세부지역 미상"];
  const day=/주간/.test(t),night=/야간|새벽|심야/.test(t);
  const type=/백업|대체기사|스페어/.test(t)?"백업기사":/고정|전담기사/.test(t)?"고정기사":/팀장|팀원|크루|2인\s*1조/.test(t)?"팀·크루":mode==="jobseeker"?"일반 구직":"일반 구인";
- return {"시_도":loc[0],"시_군_구":loc[1],"주야간":day&&night?"주/야간":day?"주간":night?"야간":"근무시간 미상","구인유형":type,"제목":t,"링크":"https://cafe.naver.com/f-e/cafes/"+(mode==="jobseeker"?"19801846":"31353120")+"/articles/"+a.id};
+ return {"시_도":loc[0],"시_군_구":loc[1],"주야간":day&&night?"주/야간":day?"주간":night?"야간":"근무시간 미상","구인유형":type,"작성일":a.writeDateTimestamp??a.writeDate??a.createdAt??a.timestamp??a.publishedAt??a.date??"","제목":t,"링크":"https://cafe.naver.com/f-e/cafes/"+(mode==="jobseeker"?"19801846":"31353120")+"/articles/"+a.id};
 }
 let last=0,busy=false;
 window.jobMode="recruitment";
@@ -120,7 +120,7 @@ async function syncShared(manual=false){
   const res=await fetch("https://quickflex-refresh.chaoswe.workers.dev/"+(mode==="jobseeker"?(manual?"jobseekers/live":"jobseekers"):(manual?"live":"shared")),{cache:"no-store",signal:AbortSignal.timeout(20000)});
   const d=await res.json();if(!res.ok||d.status!=="success"||!Array.isArray(d.articles))throw Error("조회 실패");
   if(mode==="jobseeker")jobs.splice(0,jobs.length); const ids=new Set(jobs.map(idOf)),titles=new Set(jobs.map(j=>norm(j["제목"]))),fresh=[];
-  for(const a of d.articles){const j=convert(a);if(!j||ids.has(idOf(j))||titles.has(norm(j["제목"])))continue;ids.add(idOf(j));titles.add(norm(j["제목"]));fresh.push(j);}
+  for(const a of d.articles){const j=convert(a);if(!j)continue;const existing=jobs.find(k=>idOf(k)===idOf(j));if(existing&&postedTime(j))existing["작성일"]=j["작성일"];if(ids.has(idOf(j))||titles.has(norm(j["제목"])))continue;ids.add(idOf(j));titles.add(norm(j["제목"]));fresh.push(j);}
   jobs.unshift(...fresh);
   dedupeDisplayedJobs();
   document.querySelectorAll(".region-group").forEach(g=>{const p=g.querySelector(".region-path");if(p)p.setAttribute("fill",jobs.some(j=>j["시_도"]===g.dataset.region)?"#dbeafe":"#f1f5f9");});
@@ -248,6 +248,18 @@ function updateMapCounts(){
   if(l)l.textContent=g.dataset.region+" "+n;
  });
 }
+function postedTime(j) {
+ const v=j["작성일"]; if(v==null||v==="")return 0;
+ let n=/^\d+$/.test(String(v))?Number(v):Date.parse(String(v).replace(/^([0-9]{4}-[0-9]{2}-[0-9]{2})[ T]([0-9]{2}:[0-9]{2}(?::[0-9]{2})?)$/, "$1T$2+09:00"));
+ if(n>0&&n<1e12)n*=1000;
+ return Number.isFinite(n)&&n>=Date.UTC(2000,0,1)&&n<=Date.now()?n:0;
+}
+function postedLabel(j){
+ const n=postedTime(j);if(!n)return "";
+ const mins=Math.floor((Date.now()-n)/60000);
+ const age=mins<1?"방금 전":mins<60?mins+"분 전":mins<1440?Math.floor(mins/60)+"시간 전":Math.floor(mins/1440)+"일 전";
+ return new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(n)+" · "+age;
+}
 function renderJobs() {
  updateMapCounts();
  document.getElementById("favoriteRegion").textContent=favorite===currentRegion?"★ 관심 지역 해제":favorite?"☆ 관심 지역 변경 ("+favorite+")":"☆ 관심 지역 저장";
@@ -271,7 +283,7 @@ function renderJobs() {
     const typeOk = currentType === "전체" || (j["구인유형"] || "일반 구인") === currentType;
     return shiftOk && typeOk && (!query || text.includes(query));
   });
-  filtered.sort((a,b)=>(document.getElementById("sortJobs").value==="old"?1:-1)*(articleNumber(a)-articleNumber(b)));
+  filtered.sort((a,b)=>{const x=postedTime(a),y=postedTime(b);return (x&&y?0:x?-1:y?1:0)||(document.getElementById("sortJobs").value==="old"?1:-1)*(x&&y?x-y:articleNumber(a)-articleNumber(b));});
   const recent=new Set([...jobs].sort((a,b)=>articleNumber(b)-articleNumber(a)).slice(0,15).map(articleNumber));
   const dayCount = jobs.filter(j => (j["주야간"] || "").includes("주간")).length;
   const nightCount = jobs.filter(j => (j["주야간"] || "").includes("야간")).length;
@@ -287,11 +299,12 @@ function renderJobs() {
     const details=[title.match(/(?:지원금|입사지원금)\s*[0-9０-９oO,.]+\s*(?:만원|만 원)/)?.[0],title.match(/(?:아파트|올아파트)\s*\d+\s*%/)?.[0],title.match(/주\s*\d\s*일/)?.[0],title.includes("고정휴무")?"고정휴무":null,title.includes("고정주차")?"고정주차":null].filter(Boolean);
     const mobile=window.matchMedia("(max-width: 768px), (pointer: coarse)").matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); const link=articleNumber(j)?(mobile?"https://m.cafe.naver.com/ca-fe/web/cafes/":"https://cafe.naver.com/f-e/cafes/")+(window.jobMode==="jobseeker"?"19801846":"31353120")+"/articles/"+articleNumber(j):"#"; const target=mobile?"_self":"_blank";
     return `<div class="job-card">
-      <div class="job-head">${recent.has(articleNumber(j))?'<span class="new-tag" title="최근 게시글 번호 상위 15건">NEW</span>':""}
+      <div class="job-head">${postedTime(j)&&Date.now()-postedTime(j)<86400000?'<span class="new-tag" title="게시 후 24시간 이내">NEW</span>':""}
       <span class="badge-shift" style="color:${sColor}">${escapeJobText(shift)}</span>
       <span class="badge-loc" style="background:#ecfdf5;color:#047857">${escapeJobText(j["구인유형"]||"일반 구인")}</span></div>
       <div class="job-place">${escapeJobText(j["시_도"]||"지역 미상")} · ${escapeJobText(j["시_군_구"]||"세부지역 미상")}</div>
       <a class="job-title" href="${link}" target="${target}" rel="noopener">${escapeJobText(title)}</a>
+      ${postedLabel(j)?'<div style="font-size:13px;color:#475569;margin:7px 0">🕒 '+escapeJobText(postedLabel(j))+'</div>':""}
       ${details.length?'<div class="job-detail">'+details.map(v=>'<span>'+escapeJobText(v)+'</span>').join("")+'</div>':""}
       <a class="job-open" href="${link}" target="${target}" rel="noopener">게시글 원문 및 상세 조건 확인 ↗</a>
     </div>`;
