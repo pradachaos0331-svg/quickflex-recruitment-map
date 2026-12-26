@@ -105,26 +105,24 @@ def normalize_text(value):
     return value
 
 def extract_company(title, body):
-    text = f"{title}\\n{body}"
+    text = f"{title}\n{body}"
     patterns = [
-        r"(?:회사명|업체명|상호명|상호|업체)\\s*[:：：]\\s*([^\\n|,]{2,35})",
-        r"(?:회사|업체)\\s*[:：]\\s*([^\\n|,]{2,35})"
+        r"(?:회사명|업체명|상호명|상호|업체)\s*[:：]\s*([^\n|,]{2,35})",
+        r"(?:회사|업체)\s*[:：]\s*([^\n|,]{2,35})"
     ]
     for pattern in patterns:
         m = re.search(pattern, text, re.I)
         if m:
-            value = re.sub(r"\\s+", " ", m.group(1)).strip(" .·-")
+            value = re.sub(r"\s+", " ", m.group(1)).strip(" .·-")
             if value and value not in ("미정", "협의", "문의"):
                 return value
-    # 회사/대리점명이 제목 앞부분에 명시된 경우만 보수적으로 추출
-    m = re.match(r"\\s*\\[([^\\]]{2,25}(?:로지스|물류|택배|대리점|㈜|주식회사)[^\\]]*)\\]", title)
+    m = re.match(r"\s*\[([^\]]{2,25}(?:로지스|물류|택배|대리점|㈜|주식회사)[^\]]*)\]", title)
     return m.group(1).strip() if m else ""
 
 def same_recruitment(a, b):
     ta, tb = normalize_text(a.get("제목", "")), normalize_text(b.get("제목", ""))
     if not ta or not tb:
         return False
-    # 제목이 사실상 동일해야 하며, 회사명 또는 작성자까지 일치해야 중복으로 확정
     title_match = ta == tb or SequenceMatcher(None, ta, tb).ratio() >= 0.94
     if not title_match:
         return False
@@ -136,7 +134,6 @@ def same_recruitment(a, b):
     same_company = bool(company_a and company_b and company_a == company_b)
     if not (same_author or same_company):
         return False
-    # 지역 또는 주야간 조건이 명백히 다르면 별도 공고로 보존
     for key in ("시_도", "시_군_구", "주야간"):
         va, vb = normalize_text(a.get(key, "")), normalize_text(b.get(key, ""))
         if va and vb and va != vb and va not in ("세부지역미상", "근무시간미상") and vb not in ("세부지역미상", "근무시간미상"):
