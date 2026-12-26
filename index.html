@@ -92,12 +92,14 @@ function convert(a){
  const type=/백업|대체기사|스페어/.test(t)?"백업기사":/고정|전담기사/.test(t)?"고정기사":/팀장|팀원|크루|2인\s*1조/.test(t)?"팀·크루":"일반 구인";
  return {"시_도":loc[0],"시_군_구":loc[1],"주야간":day&&night?"주/야간":day?"주간":night?"야간":"근무시간 미상","구인유형":type,"제목":t,"링크":"https://cafe.naver.com/f-e/cafes/31353120/articles/"+a.id};
 }
-let last=0;
-b.onclick=async()=>{
- if(Date.now()-last<30000){m.textContent="30초 후 다시 조회할 수 있습니다.";return;}
- last=Date.now();b.disabled=true;b.style.opacity=".65";b.textContent="최신 구인글 확인 중…";
+let last=0,busy=false;
+async function syncShared(manual=false){
+ if(busy)return;
+ if(manual&&Date.now()-last<30000){m.textContent="30초 후 다시 조회할 수 있습니다.";return;}
+ busy=true;
+ if(manual){last=Date.now();b.disabled=true;b.style.opacity=".65";b.textContent="최신 구인글 확인 중…";}
  try{
-  const res=await fetch("https://quickflex-refresh.chaoswe.workers.dev/live",{cache:"no-store"});
+  const res=await fetch("https://quickflex-refresh.chaoswe.workers.dev/"+(manual?"live":"shared"),{cache:"no-store",signal:AbortSignal.timeout(20000)});
   const d=await res.json();if(!res.ok||d.status!=="success"||!Array.isArray(d.articles))throw Error("조회 실패");
   const ids=new Set(jobs.map(idOf)),titles=new Set(jobs.map(j=>norm(j["제목"]))),fresh=[];
   for(const a of d.articles){const j=convert(a);if(!j||ids.has(idOf(j))||titles.has(norm(j["제목"])))continue;ids.add(idOf(j));titles.add(norm(j["제목"]));fresh.push(j);}
@@ -105,10 +107,19 @@ b.onclick=async()=>{
   dedupeDisplayedJobs();
   document.querySelectorAll(".region-group").forEach(g=>{const p=g.querySelector(".region-path");if(p)p.setAttribute("fill",jobs.some(j=>j["시_도"]===g.dataset.region)?"#dbeafe":"#f1f5f9");});
   renderJobs();
-  m.textContent=(fresh.length?"신규 "+fresh.length+"건 추가 완료":"추가할 신규 구인글이 없습니다.")+" · 조회 "+d.articles.length+"건 · "+(Number(d.elapsedMs)/1000).toFixed(2)+"초(API) · 확인 "+new Date().toLocaleTimeString("ko-KR");
- }catch(e){m.textContent="실시간 조회 실패 · 기존 구인정보는 유지됩니다.";}
- finally{b.disabled=false;b.style.opacity="1";b.textContent=idle;}
-};
+  if(manual||fresh.length||!last){
+   const source=d.source==="fallback"?"수집 실패 · 저장 데이터 사용":d.source==="live"?"실시간 수집":"공용 데이터";
+   m.textContent=source+" · "+(fresh.length?"신규 "+fresh.length+"건 추가":"추가할 신규 구인글 없음")+" · 조회 "+d.articles.length+"건 · "+new Date().toLocaleTimeString("ko-KR");
+  }
+ }catch(e){if(manual||!last)m.textContent="공용 조회 실패 · 기존 구인정보 유지";}
+ finally{busy=false;if(manual){b.disabled=false;b.style.opacity="1";b.textContent=idle;}}
+}
+b.onclick=()=>syncShared(true);
+window.addEventListener("DOMContentLoaded",()=>{
+ syncShared();
+ setInterval(()=>{if(!document.hidden)syncShared();},30000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncShared();});
+});
 })();
 </script>
 <div class="container">
