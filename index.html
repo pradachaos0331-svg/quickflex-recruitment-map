@@ -66,37 +66,46 @@
 </div>
 <section id="refreshPanel" data-published="1798291497706" style="max-width:1068px;margin:12px auto;padding:12px 16px;text-align:center">
 <button id="refreshRequest" type="button" style="display:block;width:100%;box-sizing:border-box;border:0;background:#047857;color:#fff;border-radius:12px;padding:17px 16px;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 3px 8px #04785733">↻ 실시간 최신 구인글 불러오기</button>
-<p id="refreshMessage" role="status" aria-live="polite" style="font-size:13px;color:#475569;margin:8px 0">한 번의 클릭으로 자동 갱신 · 전체 사용자 공통 5분 제한</p>
+<p id="refreshMessage" role="status" aria-live="polite" style="font-size:13px;color:#475569;margin:8px 0">최신 게시글 실시간 조회 · 기존 데이터 유지 · 30초 간격</p>
 </section>
 <script>
 (function(){
-const b=document.getElementById("refreshRequest"),m=document.getElementById("refreshMessage"),panel=document.getElementById("refreshPanel");
+const b=document.getElementById("refreshRequest"),m=document.getElementById("refreshMessage");
 const idle="↻ 실시간 최신 구인글 불러오기";
-const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const groups={"서울":"송파 강남 강동 강북 강서 관악 광진 구로 금천 노원 도봉 동대문 동작 마포 서대문 서초 성동 성북 양천 영등포 용산 은평 종로 중랑","경기":"군포 안성 수원 성남 분당 판교 의정부 안양 부천 광명 평택 동두천 안산 고양 일산 과천 구리 남양주 다산 오산 시흥 의왕 하남 용인 수지 기흥 처인 파주 이천 김포 화성 동탄 곤지암 양주 포천 여주 연천 가평 양평","인천":"계양 미추홀 남동 부평 연수 송도 청라 검단 영종 강화 옹진","부산":"해운대 사하 부산진 동래 사상 금정 연제 수영 기장 영도","대구":"달서 수성 달성","광주":"광산","대전":"유성 대덕","울산":"울주","강원":"춘천 원주 강릉 동해 태백 속초 삼척 홍천 횡성 영월 평창 정선 철원 화천 양구 인제 양양","충북":"청주 충주 제천 보은 옥천 영동 증평 진천 괴산 음성 단양","충남":"천안 공주 보령 아산 서산 논산 계룡 당진 금산 부여 서천 청양 홍성 예산 태안","전북":"전주 군산 익산 정읍 남원 김제 완주 진안 무주 장수 임실 순창 고창 부안","전남":"목포 여수 순천 나주 광양 담양 곡성 구례 고흥 보성 화순 장흥 강진 해남 영암 무안 함평 영광 장성 완도 진도 신안","경북":"포항 경주 김천 안동 구미 영주 영천 상주 문경 경산 의성 청송 영양 영덕 청도 고령 성주 칠곡 예천 봉화 울진 울릉","경남":"창원 마산 진해 진주 통영 사천 김해 밀양 거제 양산 의령 함안 창녕 남해 하동 산청 함양 거창 합천","제주":"서귀포","세종":""};
+const norm=t=>String(t||"").toLowerCase().replace(/[^0-9a-z가-힣]/g,"");
+const idOf=j=>String(j["링크"]||"").match(/articles\/(\d+)/)?.[1]||"";
+function classify(t){
+ if(/경기\s*광주/.test(t))return ["경기","광주"];
+ if(/광주/.test(t)&&!/광주광역시|광산/.test(t))return null;
+ const explicit=Object.keys(groups).filter(r=>t.includes(r));
+ if(explicit.length>1)return null;
+ if(explicit.length===1){const r=explicit[0];return [r,groups[r].split(" ").filter(Boolean).find(d=>t.includes(d))||"세부지역 미상"];}
+ const hits=Object.entries(groups).flatMap(([r,ds])=>ds.split(" ").filter(d=>d&&t.includes(d)).map(d=>[r,d]));
+ return hits.length&&new Set(hits.map(h=>h[0])).size===1?hits[0]:null;
+}
+function convert(a){
+ const t=String(a.title||"").trim(),c=norm(t);
+ if(!/^\d+$/.test(String(a.id))||!/구인|모집|채용|급구|구합니다|구함/.test(t)||/공지|필독|라우트.*교환|라우트양도|노선교환|루트교환|구역교환|차량매매|차량판매|차량구매|구직|일자리구합니다/.test(c))return null;
+ const loc=classify(t);if(!loc)return null;
+ const day=/주간/.test(t),night=/야간|새벽|심야/.test(t);
+ const type=/백업|대체기사|스페어/.test(t)?"백업기사":/고정|전담기사/.test(t)?"고정기사":/팀장|팀원|크루|2인\s*1조/.test(t)?"팀·크루":"일반 구인";
+ return {"시_도":loc[0],"시_군_구":loc[1],"주야간":day&&night?"주/야간":day?"주간":night?"야간":"근무시간 미상","구인유형":type,"제목":t,"링크":"https://cafe.naver.com/f-e/cafes/31353120/articles/"+a.id};
+}
+let last=0;
 b.onclick=async()=>{
- b.disabled=true;b.style.opacity=".65";b.textContent="구인정보 갱신 중…";m.textContent="수집 요청 중…";
- const baseline=Number(panel.dataset.published||0);
+ if(Date.now()-last<30000){m.textContent="30초 후 다시 조회할 수 있습니다.";return;}
+ last=Date.now();b.disabled=true;b.style.opacity=".65";b.textContent="최신 구인글 확인 중…";
  try{
-  const r=await fetch("https://quickflex-refresh.chaoswe.workers.dev/refresh",{method:"POST"});
-  const d=await r.json();
-  if(r.status!==202&&r.status!==429){m.textContent=d.message||"수집 요청 실패. 다시 시도해 주세요.";return;}
-  const start=Date.now();
-  while(Date.now()-start<30*60*1000){
-   const elapsed=Math.floor((Date.now()-start)/1000);
-   m.textContent=(r.status===429?"최근 요청의 갱신 결과 확인 중":"수집 및 배포 완료 대기 중")+" · "+Math.floor(elapsed/60)+"분 "+elapsed%60+"초";
-   try{
-    const u=new URL(location.href);u.searchParams.set("v",Date.now());
-    const res=await fetch(u.href,{cache:"no-store"});
-    if(res.ok){
-     const doc=new DOMParser().parseFromString(await res.text(),"text/html");
-     const next=Number(doc.getElementById("refreshPanel")?.dataset.published||0);
-     if(next>baseline){m.textContent="최신 구인정보 반영 완료!";location.replace(u.href);return;}
-    }
-   }catch(e){}
-   await sleep(15000);
-  }
-  m.textContent="아직 새 배포가 확인되지 않았습니다. 잠시 후 다시 시도해 주세요.";
- }catch(e){m.textContent="연결 오류입니다. 잠시 후 다시 시도해 주세요.";}
+  const res=await fetch("https://quickflex-refresh.chaoswe.workers.dev/live",{cache:"no-store"});
+  const d=await res.json();if(!res.ok||d.status!=="success"||!Array.isArray(d.articles))throw Error("조회 실패");
+  const ids=new Set(jobs.map(idOf)),titles=new Set(jobs.map(j=>norm(j["제목"]))),fresh=[];
+  for(const a of d.articles){const j=convert(a);if(!j||ids.has(idOf(j))||titles.has(norm(j["제목"])))continue;ids.add(idOf(j));titles.add(norm(j["제목"]));fresh.push(j);}
+  jobs.unshift(...fresh);
+  document.querySelectorAll(".region-group").forEach(g=>{const p=g.querySelector(".region-path");if(p)p.setAttribute("fill",jobs.some(j=>j["시_도"]===g.dataset.region)?"#dbeafe":"#f1f5f9");});
+  renderJobs();
+  m.textContent="실시간 조회 완료 · 신규 "+fresh.length+"건 추가 · "+(Number(d.elapsedMs)/1000).toFixed(2)+"초(API) · "+new Date().toLocaleTimeString("ko-KR");
+ }catch(e){m.textContent="실시간 조회 실패 · 기존 구인정보는 유지됩니다.";}
  finally{b.disabled=false;b.style.opacity="1";b.textContent=idle;}
 };
 })();
@@ -177,6 +186,7 @@ function selectRegion(region) {
 }
 function selectShift(shift) { currentShift = shift; renderJobs(); }
 function selectType(type) { currentType = type; renderJobs(); }
+function escapeJobText(v) { return String(v ?? "").replace(/[&<>"\x27]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","\x27":"&#39;"}[ch])); }
 function renderJobs() {
   const regions = ["전체", ...new Set(jobs.map(j => j["시_도"]).filter(Boolean))];
   document.getElementById("filterBar").innerHTML = regions.map(r =>
@@ -213,7 +223,7 @@ function renderJobs() {
       <span class="badge-shift" style="color:${sColor}">[${shift}]</span>
       <span class="badge-loc" style="background:#ecfdf5;color:#047857">${j["구인유형"] || "일반 구인"}</span>
       ${mode ? `<span class="badge-loc" style="background:#e0f2fe;color:#075985">${mode}</span>` : ""}
-      <a class="job-title" href="${j["링크"]}" target="_blank" rel="noopener">${j["제목"]}</a>
+      <a class="job-title" href="${j["링크"]}" target="_blank" rel="noopener">${escapeJobText(j["제목"])}</a>
       <div class="job-meta">네이버 카페 원문에서 상세 조건 확인</div>
     </div>`;
   }).join("") : "<p style='color:#64748b;padding:18px 4px;'>조건에 맞는 구인글이 없습니다.</p>";
