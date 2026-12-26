@@ -104,20 +104,8 @@ svgEl.innerHTML = regionsGeo.map(({ name, path }) => {
   </g>`;
 }).join("");
 
-document.querySelectorAll(".region-group").forEach(group => {
-  const name = group.dataset.region;
-  const cnt = counts[name] || 0;
-  const badge = cnt > 0 ? "#1d4ed8" : "#94a3b8";
-  const box = group.querySelector(".region-path").getBBox();
-  const cx = box.x + box.width / 2;
-  const cy = box.y + box.height / 2;
-  const label = `${name} ${cnt}`;
-  const width = Math.max(44, label.length * 7 + 10);
-  group.insertAdjacentHTML("beforeend",
-    `<rect class="badge-rect" x="${cx-width/2}" y="${cy-11}" width="${width}" height="22" rx="11" fill="${badge}"/>
-     <text x="${cx}" y="${cy+4}" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">${label}</text>`
-  );
-});
+// 모바일 브라우저 호환성: SVG getBBox() 호출을 제거해 지도 렌더링 중단 방지
+// 지역별 공고 수는 아래 목록/통계에서 표시하고, 지도 도형은 클릭 가능하게 유지.
 
 let currentShift = "전체";
 function selectRegion(region) {
