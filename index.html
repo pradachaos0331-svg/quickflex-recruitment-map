@@ -108,11 +108,11 @@ function convert(a,cafeId=mode==="jobseeker"?"19801846":"31353120"){
  const type=/백업|대체기사|스페어/.test(t)?"백업기사":/고정|전담기사/.test(t)?"고정기사":/팀장|팀원|크루|2인\s*1조/.test(t)?"팀·크루":mode==="jobseeker"?"일반 구직":"일반 구인";
  return {"시_도":loc[0],"시_군_구":loc[1],"주야간":day&&night?"주/야간":day?"주간":night?"야간":"근무시간 미상","구인유형":type,"작성일":([a.published_at,a.writeDateTimestamp,a.writeDate,a.createdAt,a.timestamp,a.publishedAt,a.date].find(v=>postedTime({"작성일":v})>0)??""),"제목":t,"링크":"https://cafe.naver.com/f-e/cafes/"+cafeId+"/articles/"+a.id};
 }
-let last=0,busy=false;
+let last=0,busy=false,pendingManual=false;
 window.jobMode="recruitment";
 window.switchJobMode=async function(next){if(busy||next===mode)return; if(mode==="recruitment")savedRecruitment=[...jobs];else savedSeekers=[...jobs]; mode=next;window.jobMode=next; jobs.splice(0,jobs.length,...(next==="recruitment"?savedRecruitment:savedSeekers));last=0;idle="↻ 실시간 최신 "+(next==="recruitment"?"구인":"구직")+"글 불러오기";b.textContent=idle;document.querySelectorAll("[data-job-mode]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.jobMode===next)));currentShift="전체";currentType="전체";selectRegion("전체");await syncShared(false);};
 async function syncShared(manual=false){
- if(busy)return;
+ if(busy){if(manual){pendingManual=true;m.textContent="현재 조회 완료 후 실시간 조회를 시작합니다.";}return;}
  if(manual&&Date.now()-last<30000){m.textContent="30초 후 다시 조회할 수 있습니다.";return;}
  busy=true;
  if(manual){last=Date.now();b.disabled=true;b.style.opacity=".65";b.textContent="최신 게시글 확인 중…";}
@@ -131,8 +131,8 @@ async function syncShared(manual=false){
    const source=d.source==="fallback"?"수집 실패 · 저장 데이터 사용":d.source==="live"?"실시간 수집":"공용 데이터";
    m.textContent=source+" · "+(fresh.length?"신규 "+fresh.length+"건 추가":"추가할 신규 게시글 없음")+" · 조회 "+(d.articles.length+extra.length)+"건"+(extraFailed?" · 추가 카페 조회 실패":"")+" · "+new Date().toLocaleTimeString("ko-KR");
   }
- }catch(e){if(manual||!last)m.textContent="공용 조회 실패 · 기존 정보 유지";}
- finally{busy=false;if(manual){b.disabled=false;b.style.opacity="1";b.textContent=idle;}}
+ }catch(e){if(manual){last=0;m.textContent="실시간 조회 실패 · 기존 정보 유지 · 다시 시도해 주세요.";}else if(!last)m.textContent="공용 조회 실패 · 기존 정보 유지";}
+ finally{busy=false;if(manual){b.disabled=false;b.style.opacity="1";b.textContent=idle;}if(pendingManual){pendingManual=false;syncShared(true);}}
 }
 b.onclick=()=>syncShared(true);
 window.addEventListener("DOMContentLoaded",()=>{
@@ -146,7 +146,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   <div class="map-box">
     <h3 style="margin:0 0 8px 0;">🗺️ 전국 지역별 구인·구직 현황</h3><div class="map-legend">숫자 = 게시글 건수 · 파랑 구인 / 초록 구직 · 선택 지역은 주황 테두리</div>
     <p style="font-size:12px; color:#64748b; margin:0 0 10px 0;">지도 위 지역을 클릭하면 해당 지역 게시글만 표시됩니다.</p>
-    <svg id="koreaMap" viewBox="35 30 430 520" role="img" aria-label="대한민국 전체 지도"></svg><span class="kutakmon-watermark" aria-hidden="true">쿠택몬 · KUTAKMON</span>
+    <svg id="koreaMap" viewBox="35 30 430 520" role="img" aria-label="대한민국 전체 지도"></svg><span class="kutakmon-watermark" aria-hidden="true">쿠택몬</span>
   </div>
   <div class="list-box">
     <div class="stats-strip">
