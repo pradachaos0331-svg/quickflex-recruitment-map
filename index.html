@@ -100,13 +100,16 @@ function classify(t){
  return hits.length&&new Set(hits.map(h=>h[0])).size===1?hits[0]:null;
 }
 function convert(a,cafeId=mode==="jobseeker"?"19801846":"31353120"){
+ const match=String(a.link||"").match(/cafes\/(\d+)\/articles\/(\d+)/);
+ cafeId=String(a.cafe_id||match?.[1]||cafeId);
+ const articleId=String(a.article_id||match?.[2]||a.id);
  const t=String(a.title||"").trim(),c=norm(t);
- if(!/^\d+$/.test(String(a.id))||/공지|필독|라우트.*교환|라우트양도|노선교환|루트교환|구역교환|차량매매|차량판매|차량구매/.test(c))return null;
+ if(!/^\d+$/.test(articleId)||/공지|필독|라우트.*교환|라우트양도|노선교환|루트교환|구역교환|차량매매|차량판매|차량구매/.test(c))return null;
  if(mode==="jobseeker"){if(/모집|채용|구인|기사님모십|기사모십/.test(c))return null;}else if(/구직|일자리구합니다/.test(c)||(cafeId==="19801846"&&!/구인|모집|채용|기사님모십|기사모십|팀원모십/.test(c)))return null;
  const loc=classify(t)||["기타/전국","세부지역 미상"];
  const day=/주간/.test(t),night=/야간|새벽|심야/.test(t);
  const type=/백업|대체기사|스페어/.test(t)?"백업기사":/고정|전담기사/.test(t)?"고정기사":/팀장|팀원|크루|2인\s*1조/.test(t)?"팀·크루":mode==="jobseeker"?"일반 구직":"일반 구인";
- return {"시_도":loc[0],"시_군_구":loc[1],"주야간":day&&night?"주/야간":day?"주간":night?"야간":"근무시간 미상","구인유형":type,"작성일":([a.published_at,a.writeDateTimestamp,a.writeDate,a.createdAt,a.timestamp,a.publishedAt,a.date].find(v=>postedTime({"작성일":v})>0)??""),"제목":t,"링크":"https://cafe.naver.com/f-e/cafes/"+cafeId+"/articles/"+a.id};
+ return {"시_도":loc[0],"시_군_구":loc[1],"주야간":day&&night?"주/야간":day?"주간":night?"야간":"근무시간 미상","구인유형":type,"작성일":([a.published_at,a.writeDateTimestamp,a.writeDate,a.createdAt,a.timestamp,a.publishedAt,a.date].find(v=>postedTime({"작성일":v})>0)??""),"제목":t,"링크":"https://cafe.naver.com/f-e/cafes/"+cafeId+"/articles/"+articleId};
 }
 let last=0,busy=false,pendingManual=false;
 window.jobMode="recruitment";
