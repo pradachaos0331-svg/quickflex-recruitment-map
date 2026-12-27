@@ -99,13 +99,21 @@ function classify(t){
  const hits=Object.entries(groups).flatMap(([r,ds])=>ds.split(" ").filter(d=>d&&t.includes(d)).map(d=>[r,d]));
  return hits.length&&new Set(hits.map(h=>h[0])).size===1?hits[0]:null;
 }
+window.jobIntent=function jobIntent(title){
+ const c=String(title||"").normalize("NFKC").toLowerCase().replace(/[^0-9a-z가-힣]/g,"");
+ if(/공지사항|필독|라우트.*교환|라우트양도|노선교환|루트교환|구역교환|차량매매|차량판매|차량구매/.test(c))return "excluded";
+ if(/구직|일자리(?:를)?(?:구|찾)|(?:자리|일감|일할곳|근무할곳)(?:를)?(?:구합니다|구해요|찾습니다|찾아요)|(?:일하고|근무하고|배송하고)싶|(?:기사|배송)일구합니다/.test(c))return "jobseeker";
+ if(/모집|채용|구인|모십|(?:기사님|기사|팀원|크루|인원)(?:을|를)?(?:구합니다|구해요|찾습니다)|충원/.test(c))return "recruitment";
+ return "unknown";
+};
 function convert(a,cafeId=mode==="jobseeker"?"19801846":"31353120"){
  const match=String(a.link||"").match(/cafes\/(\d+)\/articles\/(\d+)/);
  cafeId=String(a.cafe_id||match?.[1]||cafeId);
  const articleId=String(a.article_id||match?.[2]||a.id);
  const t=String(a.title||"").trim(),c=norm(t);
  if(!/^\d+$/.test(articleId)||/공지|필독|라우트.*교환|라우트양도|노선교환|루트교환|구역교환|차량매매|차량판매|차량구매/.test(c))return null;
- if(mode==="jobseeker"){if(/모집|채용|구인|기사님모십|기사모십/.test(c))return null;}else if(/구직|일자리구합니다/.test(c)||(cafeId==="19801846"&&!/구인|모집|채용|기사님모십|기사모십|팀원모십/.test(c)))return null;
+ const intent=window.jobIntent(t);
+ if(intent==="excluded"||(mode==="jobseeker"?intent==="recruitment":intent==="jobseeker"||(cafeId==="19801846"&&intent!=="recruitment")))return null;
  const loc=classify(t)||["기타/전국","세부지역 미상"];
  const day=/주간/.test(t),night=/야간|새벽|심야/.test(t);
  const type=/백업|대체기사|스페어/.test(t)?"백업기사":/고정|전담기사/.test(t)?"고정기사":/팀장|팀원|크루|2인\s*1조/.test(t)?"팀·크루":mode==="jobseeker"?"일반 구직":"일반 구인";
@@ -179,6 +187,7 @@ function dedupeDisplayedJobs(){
  for(const {j,i} of ranked){const k=key(j),l=link(j);if((k&&titles.has(k))||(l&&links.has(l)))continue;if(k)titles.add(k);if(l)links.add(l);keep.add(i);}
  const clean=jobs.filter((j,i)=>keep.has(i));jobs.splice(0,jobs.length,...clean);
 }
+if(typeof window.jobIntent==="function"){for(let i=jobs.length-1;i>=0;i--){if(["jobseeker","excluded"].includes(window.jobIntent(jobs[i]["제목"])))jobs.splice(i,1);}}
 dedupeDisplayedJobs();
 const regionsGeo = window.koreaMapData && window.koreaMapData.regions
   ? window.koreaMapData.regions
