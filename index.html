@@ -262,7 +262,7 @@ function selectRegion(region) {
 }
 function selectShift(shift) { currentShift = shift; renderJobs(); }
 function selectType(type) { currentType = type; renderJobs(); }
-function cleanRecruitTitle(v){return String(v??"").replace(/[#*0-9]\uFE0F?\u20E3/gu," ").replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0E\uFE0F\u200D\u{E0020}-\u{E007F}]/gu," ").replace(/[★☆◆◇■□●○◎◈※▶▷◀◁▲△▼▽♡♥♣♠♧♤✦✧✪✩]+/gu," ").replace(/\s+/g," ").trim();}
+function cleanRecruitTitle(v){return String(v??"").replace(/[#*0-9]\uFE0F?\u20E3/gu," ").replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\p{Emoji_Presentation}\uFE0E\uFE0F\u200D\u20E3\u{E0020}-\u{E007F}]/gu," ").replace(/[\p{So}\u2500-\u259F\u25A0-\u27BF\u2800-\u28FF※]+/gu," ").replace(/\s+/g," ").trim();}
 function escapeJobText(v) { return String(v ?? "").replace(/[&<>"\x27]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","\x27":"&#39;"}[ch])); }
 const articleNumber=j=>Number(String(j["링크"]||"").match(/articles\/(\d+)/)?.[1]||0);
 let favorite="";
