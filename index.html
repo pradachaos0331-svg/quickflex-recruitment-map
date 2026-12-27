@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="manifest.webmanifest">
-<title>쿠팡 퀵플렉스 전국 구인 지도</title>
+<title>전국 택배 구인·구직 지도 | 쿠택몬</title>
+<meta name="description" content="전국 택배 구인·구직 정보를 지역별로 확인하고 오픈채팅 커뮤니티에 참여하세요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="전국 택배 구인·구직 지도 | 쿠택몬">
+<meta property="og:description" content="전국 택배 일자리를 한눈에! 지역별·주간·야간·고정·백업 정보와 오픈채팅 커뮤니티.">
+<meta property="og:url" content="https://pradachaos0331-svg.github.io/quickflex-recruitment-map/">
 <style>
   body { font-family: 'Malgun Gothic', sans-serif; margin: 0; background: #f8fafc; color: #1e293b; }
   .top-banner { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; padding: 16px 20px; text-align: center; }
@@ -71,6 +76,7 @@
  @media(max-width:760px){.filter-bar{position:static}.job-title{font-size:16px}}
 .job-mode-tabs{display:flex;gap:10px;margin-bottom:10px}.job-mode-tabs button{flex:1;padding:14px;border:1px solid #94a3b8;border-radius:10px;background:white;font-size:18px;font-weight:800;color:#334155}.job-mode-tabs button[aria-pressed="true"]{background:#1d4ed8;color:white}.job-mode-tabs button[data-job-mode="jobseeker"][aria-pressed="true"]{background:#047857}
 .kutakmon-credit{text-align:center;padding:18px 12px;color:#475569;font-size:12px;line-height:1.7}.kutakmon-credit strong{font-size:15px;color:#1e293b}.map-box{position:relative}.kutakmon-watermark{position:absolute;right:16px;bottom:14px;color:#334155;opacity:.65;font-size:12px;font-weight:800;pointer-events:none}
+.community-panel{max-width:1068px;margin:12px auto;padding:14px 16px;text-align:center;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-sizing:border-box}.community-panel strong{font-size:17px}.community-panel p{font-size:13px;color:#475569;margin:7px 0 12px}.community-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}.community-actions a,.community-actions button{padding:12px 14px;border:0;border-radius:9px;font-size:14px;font-weight:800;text-decoration:none;cursor:pointer}.community-actions a{background:#fee500;color:#191919}.community-actions button{background:#e2e8f0;color:#1e293b}@media(max-width:760px){.community-panel{margin:10px}.community-actions a{flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -79,6 +85,10 @@
   <div style="font-size:13px; color:#cbd5e1; margin-top:3px;">지입사기·차량강매 없는 검증된 공식 대리점 바로 확인</div>
   <a href="https://coupick.or.kr" target="_blank">👉 쿠픽 공식 플랫폼 바로가기</a>
 </div>
+<section class="community-panel" aria-label="구인구직 커뮤니티">
+<strong>전국 택배 구인·구직 오픈채팅방</strong><p>구직 희망 지역 공유 · 기사와 업체 연결 · 신규 구인정보 소통</p>
+<div class="community-actions"><a href="https://open.kakao.com/o/geLSqnYi" target="_blank" rel="noopener">💬 오픈채팅방 참여하기</a><button type="button" onclick="shareJobSite()">사이트 공유</button><button type="button" onclick="copyJobSite()">주소 복사</button></div>
+</section>
 <section id="refreshPanel" data-published="1798339460020" style="max-width:1068px;margin:12px auto;padding:12px 16px;text-align:center">
 <div class="job-mode-tabs"><button type="button" data-job-mode="recruitment" aria-pressed="true" onclick="switchJobMode('recruitment')">구인정보</button><button type="button" data-job-mode="jobseeker" aria-pressed="false" onclick="switchJobMode('jobseeker')">구직정보</button></div><button id="refreshRequest" type="button" style="display:block;width:100%;box-sizing:border-box;border:0;background:#047857;color:#fff;border-radius:12px;padding:17px 16px;font-size:20px;font-weight:800;cursor:pointer;box-shadow:0 3px 8px #04785733">↻ 실시간 최신 구인글 불러오기</button>
 <p id="refreshMessage" role="status" aria-live="polite" style="font-size:13px;color:#475569;margin:8px 0">최신 게시글 실시간 조회 · 기존 데이터 유지 · 30초 간격</p>
@@ -340,6 +350,14 @@ selectRegion(regionsGeo.some(r=>r.name===favorite)?favorite:"전체");
 </script>
 <script>
 if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.log("PWA registration:", err))); }
+</script>
+<section class="community-panel" aria-label="구인구직 커뮤니티">
+<strong>전국 택배 구인·구직 오픈채팅방</strong><p>구직 희망 지역 공유 · 기사와 업체 연결 · 신규 구인정보 소통</p>
+<div class="community-actions"><a href="https://open.kakao.com/o/geLSqnYi" target="_blank" rel="noopener">💬 오픈채팅방 참여하기</a><button type="button" onclick="shareJobSite()">사이트 공유</button><button type="button" onclick="copyJobSite()">주소 복사</button></div>
+</section><script>
+function jobSiteUrl(){return new URL("./",location.href).href;}
+async function copyJobSite(){try{await navigator.clipboard.writeText(jobSiteUrl());alert("사이트 주소를 복사했습니다.");}catch(e){prompt("사이트 주소를 복사하세요.",jobSiteUrl());}}
+async function shareJobSite(){if(navigator.share){try{await navigator.share({title:"전국 택배 구인·구직 지도",text:"전국 택배 일자리와 오픈채팅 커뮤니티",url:jobSiteUrl()});return;}catch(e){if(e.name==="AbortError")return;}}await copyJobSite();}
 </script>
 <footer class="kutakmon-credit"><strong>쿠택몬 · 전국 택배 구인·구직 지도</strong><div>서비스 화면 및 자체 제작 코드의 무단 복제·재배포를 금합니다.</div><div>게시글의 권리는 원작성자에게 있으며, 상세 내용은 원문에서 확인하세요.</div><a href="https://pradachaos0331-svg.github.io/quickflex-recruitment-map/">공식 지도 주소</a></footer>
 </body>
