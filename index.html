@@ -90,15 +90,21 @@ let idle="↻ 실시간 최신 구인글 불러오기"; let mode="recruitment", 
 const groups={"서울":"송파 강남 강동 강북 강서 관악 광진 구로 금천 노원 도봉 동대문 동작 마포 서대문 서초 성동 성북 양천 영등포 용산 은평 종로 중랑","경기":"군포 안성 수원 성남 분당 판교 의정부 안양 부천 광명 평택 동두천 안산 고양 일산 과천 구리 남양주 다산 오산 시흥 의왕 하남 용인 수지 기흥 처인 파주 이천 김포 화성 동탄 곤지암 양주 포천 여주 연천 가평 양평","인천":"계양 미추홀 남동 부평 연수 송도 청라 검단 영종 강화 옹진","부산":"해운대 사하 부산진 동래 사상 금정 연제 수영 기장 영도","대구":"달서 수성 달성","광주":"광산","대전":"유성 대덕","울산":"울주","강원":"춘천 원주 강릉 동해 태백 속초 삼척 홍천 횡성 영월 평창 정선 철원 화천 양구 인제 양양","충북":"청주 충주 제천 보은 옥천 영동 증평 진천 괴산 음성 단양","충남":"천안 공주 보령 아산 서산 논산 계룡 당진 금산 부여 서천 청양 홍성 예산 태안","전북":"전주 군산 익산 정읍 남원 김제 완주 진안 무주 장수 임실 순창 고창 부안","전남":"목포 여수 순천 나주 광양 담양 곡성 구례 고흥 보성 화순 장흥 강진 해남 영암 무안 함평 영광 장성 완도 진도 신안","경북":"포항 경주 김천 안동 구미 영주 영천 상주 문경 경산 의성 청송 영양 영덕 청도 고령 성주 칠곡 예천 봉화 울진 울릉","경남":"창원 마산 진해 진주 통영 사천 김해 밀양 거제 양산 의령 함안 창녕 남해 하동 산청 함양 거창 합천","제주":"서귀포","세종":""};
 const norm=t=>String(t||"").toLowerCase().replace(/[^0-9a-z가-힣]/g,"");
 const idOf=j=>String(j["링크"]||"").match(/cafes\/\d+\/articles\/\d+/)?.[0]||"";
-function classify(t){
- if(/경기\s*광주/.test(t))return ["경기","광주"];
- if(/광주/.test(t)&&!/광주광역시|광산/.test(t))return null;
- const explicit=Object.keys(groups).filter(r=>t.includes(r));
- if(explicit.length>1)return null;
- if(explicit.length===1){const r=explicit[0];return [r,groups[r].split(" ").filter(Boolean).find(d=>t.includes(d))||"세부지역 미상"];}
- const hits=Object.entries(groups).flatMap(([r,ds])=>ds.split(" ").filter(d=>d&&t.includes(d)).map(d=>[r,d]));
- return hits.length&&new Set(hits.map(h=>h[0])).size===1?hits[0]:null;
+function classifyAll(t){
+ t=String(t||"").normalize("NFKC");
+ const found=new Map();
+ const add=(r,d)=>{if(!found.has(r))found.set(r,new Set());if(d)found.get(r).add(d);};
+ const aliases={"경기도":"경기","강원특별자치도":"강원","전북특별자치도":"전북","전라북도":"전북","전라남도":"전남","충청북도":"충북","충청남도":"충남","경상북도":"경북","경상남도":"경남","광주광역시":"광주"};
+ for(const [a,r] of Object.entries(aliases))if(t.includes(a))add(r);
+ if(/경기(?:도)?\s*광주/.test(t))add("경기","광주");
+ for(const r of Object.keys(groups)){if(r==="광주")continue;if(new RegExp("(^|[^가-힣])"+r+"(?=$|[^가-힣]|시|도|광역시|특별시|캠프|[0-9])").test(t))add(r);}
+ for(const [r,ds] of Object.entries(groups))for(const d of ds.split(" ").filter(Boolean)){
+  if(new RegExp("(^|[^가-힣])"+d+"(?=$|[^가-힣]|시|군|구|캠프|[0-9])").test(t)||new RegExp(d+"[0-9]*\\s*캠프").test(t))add(r,d);
+ }
+ return [...found].map(([r,ds])=>[r,[...ds].join(" · ")||"세부지역 미상"]);
 }
+function classify(t){return classifyAll(t)[0]||null;}
+window.jobRegions=function(j){const hits=classifyAll(j["제목"]);return hits.length?hits:[[j["시_도"]||"기타/전국",j["시_군_구"]||"세부지역 미상"]];};
 window.jobIntent=function jobIntent(title){
  const c=String(title||"").normalize("NFKC").toLowerCase().replace(/[^0-9a-z가-힣]/g,"");
  if(/공지사항|필독|라우트.*교환|라우트양도|노선교환|루트교환|구역교환|차량매매|차량판매|차량구매/.test(c))return "excluded";
@@ -254,8 +260,9 @@ function toggleFavorite(){
 }
 function goFavorite(){if(favorite)selectRegion(favorite);else alert("먼저 관심 지역을 저장해 주세요.");}
 function updateMapCounts(){
- const matching=jobs.filter(j=>(currentShift==="전체"||j["주야간"]===currentShift)&&(currentType==="전체"||(j["구인유형"]||"일반 구인")===currentType));
- const counts={};matching.forEach(j=>counts[j["시_도"]]=(counts[j["시_도"]]||0)+1);
+ const source=document.getElementById("sourceCafe")?.value||"",query=(document.getElementById("jobSearch")?.value||"").trim().toLowerCase();
+ const matching=jobs.filter(j=>(!source||sourceCafeId(j)===source)&&(!query||[j["시_도"],j["시_군_구"],j["제목"],j["주야간"]].join(" ").toLowerCase().includes(query))&&(currentShift==="전체"||j["주야간"]===currentShift)&&(currentType==="전체"||(j["구인유형"]||"일반 구인")===currentType));
+ const counts={};matching.forEach(j=>window.jobRegions(j).forEach(([r])=>counts[r]=(counts[r]||0)+1));
  const max=Math.max(1,...Object.values(counts));
  document.querySelectorAll(".region-group").forEach(g=>{
   const n=counts[g.dataset.region]||0,p=g.querySelector(".region-path"),l=g.querySelector(".region-label");
@@ -280,7 +287,7 @@ function sourceCafeName(j){return ({"31353120":"쿠택몬","19801846":"택배종
 function renderJobs() {
  updateMapCounts();
  document.getElementById("favoriteRegion").textContent=favorite===currentRegion?"★ 관심 지역 해제":favorite?"☆ 관심 지역 변경 ("+favorite+")":"☆ 관심 지역 저장";
-  const regions = ["전체", ...new Set(jobs.map(j => j["시_도"]).filter(Boolean))];
+  const regions = ["전체", ...new Set(jobs.flatMap(j=>window.jobRegions(j).map(x=>x[0])))];
   document.getElementById("filterBar").innerHTML = regions.map(r =>
     `<button class="filter-btn ${r === currentRegion ? "active" : ""}" onclick="selectRegion('${r}')">${r}</button>`
   ).join("");
@@ -293,7 +300,7 @@ function renderJobs() {
     `<button class="filter-btn ${t === currentType ? "active" : ""}" onclick="selectType('${t}')">${t} ${t === "전체" ? jobs.length : jobs.filter(j => (j["구인유형"] || "일반 구인") === t).length}</button>`
   ).join("");
   const query = (document.getElementById("jobSearch")?.value || "").trim().toLowerCase();
-  const regionJobs = currentRegion === "전체" ? jobs : jobs.filter(j => j["시_도"] === currentRegion);
+  const regionJobs = currentRegion === "전체" ? jobs : jobs.filter(j => window.jobRegions(j).some(x=>x[0]===currentRegion));
   const filtered = regionJobs.filter(j => {
     const shiftOk = currentShift === "전체" || j["주야간"] === currentShift;
     const text = [j["시_도"], j["시_군_구"], j["제목"], j["주야간"]].join(" ").toLowerCase();
@@ -321,7 +328,7 @@ function renderJobs() {
       <span class="badge-shift" style="color:${sColor}">${escapeJobText(shift)}</span>
       <span class="badge-loc" style="background:#ecfdf5;color:#047857">${escapeJobText(j["구인유형"]||"일반 구인")}</span></div>
       <div style="font-size:12px;color:#475569;font-weight:700;margin:6px 0">출처 · ${escapeJobText(sourceCafeName(j))}</div>
-      <div class="job-place">${escapeJobText(j["시_도"]||"지역 미상")} · ${escapeJobText(j["시_군_구"]||"세부지역 미상")}</div>
+      <div class="job-place">${escapeJobText(window.jobRegions(j).map(([r,d])=>r+" · "+d).join(" / "))}</div>
       <a class="job-title" href="${link}" target="${target}" rel="noopener">${escapeJobText(title)}</a>
       ${postedLabel(j)?'<div style="font-size:13px;color:#475569;margin:7px 0">🕒 '+escapeJobText(postedLabel(j))+'</div>':""}
       ${details.length?'<div class="job-detail">'+details.map(v=>'<span>'+escapeJobText(v)+'</span>').join("")+'</div>':""}
