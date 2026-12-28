@@ -1,4 +1,4 @@
-const HOST="https://recruit-posting-test.cupick-c78.pages.dev";
+const HOST="https://recruit-posting-test.pages.dev";
 const CALLBACK=HOST+"/api/naver/callback";
 const headers={"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"};
 const redirect=(url,cookie)=>new Response(null,{status:303,headers:{...headers,Location:url,...(cookie?{"Set-Cookie":cookie}:{})}});
