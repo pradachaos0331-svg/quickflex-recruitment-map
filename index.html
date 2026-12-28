@@ -284,7 +284,7 @@ function toggleFavorite(){
 function goFavorite(){if(favorite)selectRegion(favorite);else alert("먼저 관심 지역을 저장해 주세요.");}
 function updateMapCounts(){
  const source=document.getElementById("sourceCafe")?.value||"",query=(document.getElementById("jobSearch")?.value||"").trim().toLowerCase();
- const matching=jobs.filter(j=>sourceMatches(j,source)&&(!query||[j["시_도"],j["시_군_구"],j["제목"],j["주야간"]].join(" ").toLowerCase().includes(query))&&(currentShift==="전체"||String(j["주야간"]).includes(currentShift))&&(currentType==="전체"||(j["구인유형"]||"일반 구인")===currentType));
+ const matching=jobs.filter(j=>sourceMatches(j,source)&&(!query||[j["시_도"],j["시_군_구"],j["제목"],j["주야간"]].join(" ").toLowerCase().includes(query))&&(currentShift==="전체"||(currentShift==="주/야간"?j["주야간"]===currentShift:String(j["주야간"]).includes(currentShift)))&&(currentType==="전체"||(j["구인유형"]||"일반 구인")===currentType));
  const counts={},certCounts={};matching.forEach(j=>window.jobRegions(j).forEach(([r])=>{counts[r]=(counts[r]||0)+1;if(certifiedVendor(j))certCounts[r]=(certCounts[r]||0)+1;}));
  const max=Math.max(1,...Object.values(counts));
  document.querySelectorAll(".region-group").forEach(g=>{
@@ -316,7 +316,7 @@ function quickFilter(key){document.getElementById("sourceCafe").value=key==="cer
 function renderDashboard(){
  const source=document.getElementById("sourceCafe").value, seek=window.jobMode==="jobseeker";
  const items=[["전체","전체",jobs.length],["certified","쿠택몬 인증",jobs.filter(certifiedVendor).length],["주간","주간",jobs.filter(j=>String(j["주야간"]).includes("주간")).length],["야간","야간",jobs.filter(j=>String(j["주야간"]).includes("야간")).length],["고정","고정",jobs.filter(j=>j["구인유형"]==="고정기사").length],["백업","백업",jobs.filter(j=>j["구인유형"]==="백업기사").length]];
- const active=source==="certified"?"certified":currentShift!=="전체"?currentShift:currentType==="고정기사"?"고정":currentType==="백업기사"?"백업":"전체";
+ const active=source==="certified"?"certified":currentShift!=="전체"?currentShift:currentType==="고정기사"?"고정":currentType==="백업기사"?"백업":source?"":"전체";
  document.getElementById("dashboardTabs").innerHTML=items.map(([key,label,n])=>'<button type="button" data-key="'+key+'" class="'+(active===key?'active':'')+'" '+(seek&&key==="certified"?'disabled':'')+'>'+label+'<strong>'+n+'건</strong></button>').join("");
  document.querySelectorAll("#dashboardTabs button").forEach(b=>b.onclick=()=>quickFilter(b.dataset.key));
  const query=(document.getElementById("jobSearch").value||"").trim().toLowerCase();
