@@ -3,7 +3,7 @@
   "short_name": "쿠택몬 PC",
   "description": "전국 택배 구인·구직 정보",
   "lang": "ko-KR",
-  "start_url": "./",
+  "start_url": "/?app=pc",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f8fafc",
@@ -16,6 +16,6 @@
       "purpose": "any"
     }
   ],
-  "id": "./",
+  "id": "/?app=pc",
   "orientation": "any"
 }
