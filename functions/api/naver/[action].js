@@ -6,7 +6,7 @@ const stateCookie=(v,age)=>"__Host-naver_state="+v+"; Path=/; Secure; HttpOnly; 
 export async function onRequestGet({request,env,params}){
  const u=new URL(request.url);
  if(u.origin!==HOST)return new Response("Test host only",{status:403,headers});
- if(!env.NAVER_CLIENT_ID||!env.NAVER_CLIENT_SECRET)return new Response("Preview 환경에 네이버 인증 변수를 등록해 주세요.",{status:503,headers});
+ if(!env.NAVER_CLIENT_ID||!env.NAVER_CLIENT_SECRET)return new Response("인증 설정 확인\u000aNAVER_CLIENT_ID: "+(env.NAVER_CLIENT_ID?"등록됨":"누락")+"\u000aNAVER_CLIENT_SECRET: "+(env.NAVER_CLIENT_SECRET?"등록됨":"누락"),{status:503,headers:{...headers,"Content-Type":"text/plain; charset=utf-8"}});
  const action=params.action;
  if(action==="login"){
  const state=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join("");
