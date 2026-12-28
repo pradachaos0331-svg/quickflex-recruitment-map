@@ -34,10 +34,25 @@ async function company(request,env,write){
  }catch{return json({error:"profile unavailable"},503);}
 }
 
+const draftFields=["title","body","region","count","qualifications","contact_phone","rest","assignment","shift","company_name","representative","business_address"];
+async function drafts(request,env,write){
+ try{
+ const id=await account(request,env);if(!id)return json({error:"login required"},401);
+ if(!write){const row=await env.AUTH_DB.prepare("SELECT payload,updated_at FROM recruit_drafts WHERE account_hash=?").bind(id).first();return json({draft:row?JSON.parse(row.payload):null,updated_at:row?.updated_at||null});}
+ const raw=await request.text();if(raw.length>40000)return json({error:"too large"},413);
+ const d=JSON.parse(raw);
+ if(d.delete===true){await env.AUTH_DB.prepare("DELETE FROM recruit_drafts WHERE account_hash=?").bind(id).run();return json({ok:true});}
+ const payload={};for(const k of draftFields){const v=d[k];if(typeof v!=="string"||v.length>(k==="body"?20000:k==="title"?100:500))return json({error:"invalid field"},400);payload[k]=v;}
+ if(!Array.isArray(d.cafes)||d.cafes.some(c=>!["쿠택몬","택배종사자모임"].includes(c)))return json({error:"invalid cafes"},400);
+ payload.cafes=[...new Set(d.cafes)];
+ await env.AUTH_DB.prepare("INSERT INTO recruit_drafts(account_hash,payload,updated_at) VALUES(?,?,?) ON CONFLICT(account_hash) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at").bind(id,JSON.stringify(payload),Date.now()).run();return json({ok:true});
+ }catch{return json({error:"draft unavailable"},503);}
+}
 export async function onRequestGet({request,env,params}){
  const u=new URL(request.url);if(u.origin!==HOST)return json({error:"host"},403);
  const action=params.action;
  if(!env.NAVER_CLIENT_ID||!env.NAVER_CLIENT_SECRET||!env.AUTH_DB||!env.SESSION_ENCRYPTION_KEY||env.SESSION_ENCRYPTION_KEY.length<32)return json({error:"configuration",client:!!env.NAVER_CLIENT_ID,secret:!!env.NAVER_CLIENT_SECRET,db:!!env.AUTH_DB,key:!!env.SESSION_ENCRYPTION_KEY&&env.SESSION_ENCRYPTION_KEY.length>=32},503);
+ if(action==="draft")return drafts(request,env,false);
  if(action==="company")return company(request,env,false);
  if(action==="session"){try{const sid=read(request,"recruit_session");const row=sid?await env.AUTH_DB.prepare("SELECT expires_at FROM auth_sessions WHERE session_hash=? AND expires_at>?").bind(await hash(sid),Date.now()).first():null;return json({authenticated:!!row});}catch{return json({authenticated:false,error:"session"},503);}}
  if(action==="login"){const state=random();const q=new URLSearchParams({response_type:"code",client_id:env.NAVER_CLIENT_ID,redirect_uri:CALLBACK,state});return redirect("https://nid.naver.com/oauth2.0/authorize?"+q,cookie("naver_state",state,600));}
@@ -55,4 +70,4 @@ export async function onRequestGet({request,env,params}){
  return redirect(HOST+"/recruit.html?login=ok",cookie("naver_state","",0),cookie("recruit_session",sid,ttl));
  }catch{return redirect(HOST+"/recruit.html?login=failed",cookie("naver_state","",0));}
 }
-export async function onRequestPost({request,env,params}){if(new URL(request.url).origin!==HOST||request.headers.get("Origin")!==HOST )return json({error:"forbidden"},403);if(params.action==="company")return company(request,env,true);if(params.action!=="logout")return json({error:"forbidden"},403);try{const sid=read(request,"recruit_session");if(sid)await env.AUTH_DB.prepare("DELETE FROM auth_sessions WHERE session_hash=?").bind(await hash(sid)).run();return redirect(HOST+"/recruit.html",cookie("recruit_session","",0));}catch{return json({error:"logout failed"},503);}}
+export async function onRequestPost({request,env,params}){if(new URL(request.url).origin!==HOST||request.headers.get("Origin")!==HOST )return json({error:"forbidden"},403);if(params.action==="draft")return drafts(request,env,true);if(params.action==="company")return company(request,env,true);if(params.action!=="logout")return json({error:"forbidden"},403);try{const sid=read(request,"recruit_session");if(sid)await env.AUTH_DB.prepare("DELETE FROM auth_sessions WHERE session_hash=?").bind(await hash(sid)).run();return redirect(HOST+"/recruit.html",cookie("recruit_session","",0));}catch{return json({error:"logout failed"},503);}}
