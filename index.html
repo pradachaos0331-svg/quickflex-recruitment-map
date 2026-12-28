@@ -372,7 +372,9 @@ selectRegion(regionsGeo.some(r=>r.name===favorite)?favorite:"전체");
 <script>
 if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.log("PWA registration:", err))); }
 </script>
-<section class="community-panel" aria-label="구인구직 커뮤니티">
+<section id="pwaInstallPanel" hidden style="margin:12px auto;max-width:720px;padding:12px 16px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;box-sizing:border-box"><strong>쿠택몬 앱 설치</strong><p style="font-size:14px;margin:6px 0">홈 화면에서 구인·구직 지도를 바로 실행하세요.</p><button id="pwaInstallButton" type="button" style="background:#1e3a8a;color:white;border:0;border-radius:8px;padding:12px 18px;font-weight:bold">앱 설치 안내</button><p id="pwaInstallHelp" hidden role="status" style="font-size:14px"></p></section><script>
+(()=>{let promptEvent=null;const panel=document.getElementById("pwaInstallPanel"),btn=document.getElementById("pwaInstallButton"),help=document.getElementById("pwaInstallHelp");const installed=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;panel.hidden=installed();window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();promptEvent=e;btn.textContent="홈 화면에 앱 설치";});window.addEventListener("appinstalled",()=>{panel.hidden=true;promptEvent=null;});btn.onclick=async()=>{if(promptEvent){const e=promptEvent;promptEvent=null;try{await e.prompt();await e.userChoice;}catch{}btn.textContent="앱 설치 안내";}else{help.hidden=false;help.textContent=/iPhone|iPad/i.test(navigator.userAgent)?"Safari 공유 메뉴 → 홈 화면에 추가를 선택하세요.":"Chrome에서 메뉴(⋮) → 앱 설치 또는 홈 화면에 추가를 선택하세요. 카카오톡 내부 브라우저라면 Chrome으로 먼저 열어주세요.";}};})();
+</script><section class="community-panel" aria-label="구인구직 커뮤니티">
 <strong>전국 택배 구인·구직 오픈채팅방</strong><p>구직 희망 지역 공유 · 기사와 업체 연결 · 신규 구인정보 소통</p>
 <div class="community-actions"><a href="https://open.kakao.com/o/g13TBg3i" target="_blank" rel="noopener">💬 오픈채팅방 참여하기</a><button type="button" onclick="shareJobSite()">사이트 공유</button><button type="button" onclick="copyJobSite()">주소 복사</button></div>
 </section><script>
