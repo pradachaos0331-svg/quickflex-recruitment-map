@@ -38,7 +38,7 @@ const draftFields=["title","body","region","count","qualifications","contact_pho
 async function drafts(request,env,write){
  try{
  const id=await account(request,env);if(!id)return json({error:"login required"},401);
- if(!write){const rows=await env.AUTH_DB.prepare("SELECT draft_id,title,updated_at FROM recruit_ads WHERE account_hash=? ORDER BY updated_at DESC,draft_id LIMIT 100").bind(id).all();return json({ads:rows.results||[]});}
+ if(!write){const rows=await env.AUTH_DB.prepare("SELECT draft_id,title,updated_at,CASE WHEN json_valid(payload) THEN json_extract(payload,'$.shift') ELSE '' END AS shift,CASE WHEN json_valid(payload) THEN json_extract(payload,'$.assignment') ELSE '' END AS assignment FROM recruit_ads WHERE account_hash=? ORDER BY updated_at DESC,draft_id LIMIT 100").bind(id).all();return json({ads:rows.results||[]});}
  const raw=await request.text();if(raw.length>40000)return json({error:"too large"},413);
  const d=JSON.parse(raw);const key=typeof d.id==="string"&&/^[a-f0-9]{64}$/.test(d.id)?d.id:null;
  if(d.action==="load"||d.action==="delete"){
