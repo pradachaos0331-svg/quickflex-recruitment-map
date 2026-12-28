@@ -1,7 +1,7 @@
 {
-  "name": "쿠택몬 전국 퀵플렉스 구인 지도",
+  "name": "쿠택몬 전국 택배 구인·구직 지도",
   "short_name": "쿠택몬",
-  "description": "전국 퀵플렉스 구인정보 지도 및 모바일 스크랩 관리",
+  "description": "전국 택배 구인·구직 정보",
   "lang": "ko-KR",
   "start_url": "./",
   "scope": "./",
@@ -15,5 +15,7 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "id": "./",
+  "orientation": "any"
 }
