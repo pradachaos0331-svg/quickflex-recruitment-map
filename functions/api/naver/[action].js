@@ -1,30 +1,32 @@
 const HOST="https://recruit-posting-test.pages.dev";
 const CALLBACK=HOST+"/api/naver/callback";
 const headers={"Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff"};
-const redirect=(url,cookie)=>new Response(null,{status:303,headers:{...headers,Location:url,...(cookie?{"Set-Cookie":cookie}:{})}});
-const stateCookie=(v,age)=>"__Host-naver_state="+v+"; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age="+age;
+const cookie=(name,v,age)=>"__Host-"+name+"="+v+"; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age="+age;
+const read=(req,name)=>req.headers.get("Cookie")?.match(new RegExp("(?:^|;\\s*)__Host-"+name+"=([a-f0-9]{64})(?:;|$)"))?.[1];
+const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join("");
+const enc=new TextEncoder();
+const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(s))),x=>x.toString(16).padStart(2,"0")).join("");
+const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{...headers,"Content-Type":"application/json; charset=utf-8"}});
+function redirect(url,...cookies){const h=new Headers({...headers,Location:url});for(const c of cookies)h.append("Set-Cookie",c);return new Response(null,{status:303,headers:h});}
+async function encrypt(token,secret,id){const key=await crypto.subtle.importKey("raw",await crypto.subtle.digest("SHA-256",enc.encode(secret)),{name:"AES-GCM"},false,["encrypt"]);const iv=crypto.getRandomValues(new Uint8Array(12));const data=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:enc.encode(id)},key,enc.encode(token)));return btoa(String.fromCharCode(...iv,...data));}
 export async function onRequestGet({request,env,params}){
- const u=new URL(request.url);
- if(u.origin!==HOST)return new Response("Test host only",{status:403,headers});
- if(!env.NAVER_CLIENT_ID||!env.NAVER_CLIENT_SECRET)return new Response("인증 설정 확인\u000aNAVER_CLIENT_ID: "+(env.NAVER_CLIENT_ID?"등록됨":"누락")+"\u000aNAVER_CLIENT_SECRET: "+(env.NAVER_CLIENT_SECRET?"등록됨":"누락"),{status:503,headers:{...headers,"Content-Type":"text/plain; charset=utf-8"}});
+ const u=new URL(request.url);if(u.origin!==HOST)return json({error:"host"},403);
  const action=params.action;
- if(action==="login"){
- const state=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join("");
- const q=new URLSearchParams({response_type:"code",client_id:env.NAVER_CLIENT_ID,redirect_uri:CALLBACK,state});
- return redirect("https://nid.naver.com/oauth2.0/authorize?"+q,stateCookie(state,600));
- }
- if(action!=="callback")return new Response("Not found",{status:404,headers});
- const state=request.headers.get("Cookie")?.match(/(?:^|;\s*)__Host-naver_state=([a-f0-9]{64})(?:;|$)/)?.[1];
- const code=u.searchParams.get("code");
- if(!state||state!==u.searchParams.get("state")||!code)return redirect(HOST+"/recruit.html?login=failed",stateCookie("",0));
+ if(!env.NAVER_CLIENT_ID||!env.NAVER_CLIENT_SECRET||!env.AUTH_DB||!env.SESSION_ENCRYPTION_KEY||env.SESSION_ENCRYPTION_KEY.length<32)return json({error:"configuration",client:!!env.NAVER_CLIENT_ID,secret:!!env.NAVER_CLIENT_SECRET,db:!!env.AUTH_DB,key:!!env.SESSION_ENCRYPTION_KEY&&env.SESSION_ENCRYPTION_KEY.length>=32},503);
+ if(action==="session"){try{const sid=read(request,"recruit_session");const row=sid?await env.AUTH_DB.prepare("SELECT expires_at FROM auth_sessions WHERE session_hash=? AND expires_at>?").bind(await hash(sid),Date.now()).first():null;return json({authenticated:!!row});}catch{return json({authenticated:false,error:"session"},503);}}
+ if(action==="login"){const state=random();const q=new URLSearchParams({response_type:"code",client_id:env.NAVER_CLIENT_ID,redirect_uri:CALLBACK,state});return redirect("https://nid.naver.com/oauth2.0/authorize?"+q,cookie("naver_state",state,600));}
+ if(action!=="callback")return json({error:"not found"},404);
+ const state=read(request,"naver_state"),code=u.searchParams.get("code");
+ if(!state||state!==u.searchParams.get("state")||!code)return redirect(HOST+"/recruit.html?login=failed",cookie("naver_state","",0));
  try{
  const body=new URLSearchParams({grant_type:"authorization_code",client_id:env.NAVER_CLIENT_ID,client_secret:env.NAVER_CLIENT_SECRET,code,state,redirect_uri:CALLBACK});
- const res=await fetch("https://nid.naver.com/oauth2.0/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
- const token=await res.json();
- if(!res.ok||!token.access_token)throw Error("token");
- const profile=await fetch("https://openapi.naver.com/v1/nid/me",{headers:{Authorization:"Bearer "+token.access_token}});
- const data=await profile.json();
- if(!profile.ok||data.resultcode!=="00"||!data.response?.id)throw Error("profile");
- return redirect(HOST+"/recruit.html?login=ok",stateCookie("",0));
- }catch{return redirect(HOST+"/recruit.html?login=failed",stateCookie("",0));}
+ const res=await fetch("https://nid.naver.com/oauth2.0/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});const token=await res.json();if(!res.ok||!token.access_token)throw Error("token");
+ const profile=await fetch("https://openapi.naver.com/v1/nid/me",{headers:{Authorization:"Bearer "+token.access_token}});const data=await profile.json();if(!profile.ok||data.resultcode!=="00"||!data.response?.id)throw Error("profile");
+ const ttl=Math.min(3600,Math.floor(Number(token.expires_in)));if(!Number.isFinite(ttl)||ttl<=0)throw Error("expiry");
+ const sid=random(),id=await hash(sid),now=Date.now(),old=read(request,"recruit_session");
+ await env.AUTH_DB.prepare("DELETE FROM auth_sessions WHERE expires_at<=? OR session_hash=?").bind(now,old?await hash(old):"").run();
+ await env.AUTH_DB.prepare("INSERT INTO auth_sessions(session_hash,encrypted_token,created_at,expires_at) VALUES(?,?,?,?)").bind(id,await encrypt(token.access_token,env.SESSION_ENCRYPTION_KEY,id),now,now+ttl*1000).run();
+ return redirect(HOST+"/recruit.html?login=ok",cookie("naver_state","",0),cookie("recruit_session",sid,ttl));
+ }catch{return redirect(HOST+"/recruit.html?login=failed",cookie("naver_state","",0));}
 }
+export async function onRequestPost({request,env,params}){if(new URL(request.url).origin!==HOST||request.headers.get("Origin")!==HOST||params.action!=="logout")return json({error:"forbidden"},403);try{const sid=read(request,"recruit_session");if(sid)await env.AUTH_DB.prepare("DELETE FROM auth_sessions WHERE session_hash=?").bind(await hash(sid)).run();return redirect(HOST+"/recruit.html",cookie("recruit_session","",0));}catch{return json({error:"logout failed"},503);}}
