@@ -257,12 +257,12 @@ window.addEventListener("DOMContentLoaded",()=>{
       <div class="stat-pill" id="shiftCount">근무시간 분류</div>
     </div>
     <div class="search-wrap"><input id="jobSearch" type="search" placeholder="지역·캠프·구인 키워드 검색" oninput="renderJobs()"></div>
-    <div class="prefs"><button id="favoriteRegion" onclick="toggleFavorite()">☆ 관심 지역 저장</button><button onclick="goFavorite()">관심 지역 보기</button><select id="sortJobs" aria-label="정렬" onchange="renderJobs()"><option value="new">최신 게시글순</option><option value="old">오래된 게시글순</option></select></div><div class="filter-label">출처 카페</div><select id="sourceCafe" aria-label="출처 카페" onchange="renderJobs()" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:white;color:#1e293b;margin-bottom:10px"><option value="">전체 카페</option><option value="certified" id="certifiedFilter">쿠택몬 인증 벤더사만 보기</option><option value="31353120">쿠택몬</option><option value="19801846">택배종사자모임</option><option value="30550937">전국택배 구인구직</option></select><div style="font-size:12px;color:#166534;margin:0 0 8px">녹색 배지: 쿠택몬 인증 벤더사 공고 건수</div><details class="advanced-filters"><summary>세부 검색 필터</summary><div class="filter-label">근무 시간</div>
+    <div class="prefs"><button id="favoriteRegion" onclick="toggleFavorite()">☆ 관심 지역 저장</button><button onclick="goFavorite()">관심 지역 보기</button><select id="sortJobs" aria-label="정렬" onchange="renderJobs()"><option value="new">최신 게시글순</option><option value="old">오래된 게시글순</option></select></div><div class="filter-label">출처 카페</div><select id="sourceCafe" aria-label="출처 카페" onchange="renderJobs()" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:white;color:#1e293b;margin-bottom:10px"><option value="">전체 카페</option><option value="certified" id="certifiedFilter">쿠택몬 인증 벤더사만 보기</option><option value="31353120">쿠택몬</option><option value="19801846">택배종사자모임</option><option value="30550937">전국택배 구인구직</option></select><div style="font-size:12px;color:#166534;margin:0 0 8px">녹색 배지: 쿠택몬 인증 벤더사 공고 건수</div><section class="advanced-filters" aria-label="검색 필터"><div class="filter-label">근무 시간</div>
     <div class="filter-bar" id="shiftFilter"></div>
     <div class="filter-label">구인 유형</div><div class="filter-bar" id="typeFilter"></div>
     <div class="filter-label">지역 선택</div>
     <div class="filter-bar" id="filterBar"></div>
-    </details><h3 id="listHeader" style="margin:0 0 12px 0; border-bottom:2px solid #1e293b; padding-bottom:8px;">전체 지역 구인 목록</h3>
+    </section><h3 id="listHeader" style="margin:0 0 12px 0; border-bottom:2px solid #1e293b; padding-bottom:8px;">전체 지역 구인 목록</h3>
     <div id="jobList"></div>
   </div>
 </div>
