@@ -81,6 +81,7 @@
 .job-mode-tabs{display:flex;gap:10px;margin-bottom:10px}.job-mode-tabs button{flex:1;padding:14px;border:1px solid #94a3b8;border-radius:10px;background:white;font-size:18px;font-weight:800;color:#334155}.job-mode-tabs button[aria-pressed="true"]{background:#1d4ed8;color:white}.job-mode-tabs button[data-job-mode="jobseeker"][aria-pressed="true"]{background:#047857}
 .kutakmon-credit{text-align:center;padding:18px 12px;color:#475569;font-size:12px;line-height:1.7}.kutakmon-credit strong{font-size:15px;color:#1e293b}.map-box{position:relative}.kutakmon-watermark{position:absolute;right:16px;bottom:14px;color:#334155;opacity:.65;font-size:12px;font-weight:800;pointer-events:none}
 .community-panel{max-width:1068px;margin:12px auto;padding:14px 16px;text-align:center;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-sizing:border-box}.community-panel strong{font-size:17px}.community-panel p{font-size:13px;color:#475569;margin:7px 0 12px}.community-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}.community-actions a,.community-actions button{padding:12px 14px;border:0;border-radius:9px;font-size:14px;font-weight:800;text-decoration:none;cursor:pointer}.community-actions a{background:#fee500;color:#191919}.community-actions button{background:#e2e8f0;color:#1e293b}@media(max-width:760px){.community-panel{margin:10px}.community-actions a{flex-basis:100%}}
+.certified-vendor{display:inline-flex;align-items:center;background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:6px;padding:5px 8px;font-size:12px;font-weight:800;white-space:normal}
 </style>
 </head>
 <body>
@@ -185,7 +186,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       <div class="stat-pill" id="shiftCount">근무시간 분류</div>
     </div>
     <div class="search-wrap"><input id="jobSearch" type="search" placeholder="지역·캠프·구인 키워드 검색" oninput="renderJobs()"></div>
-    <div class="prefs"><button id="favoriteRegion" onclick="toggleFavorite()">☆ 관심 지역 저장</button><button onclick="goFavorite()">관심 지역 보기</button><select id="sortJobs" aria-label="정렬" onchange="renderJobs()"><option value="new">최신 게시글순</option><option value="old">오래된 게시글순</option></select></div><div class="filter-label">출처 카페</div><select id="sourceCafe" aria-label="출처 카페" onchange="renderJobs()" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:white;color:#1e293b;margin-bottom:10px"><option value="">전체 카페</option><option value="31353120">쿠택몬</option><option value="19801846">택배종사자모임</option><option value="30550937">전국택배 구인구직</option></select><div class="filter-label">근무 시간</div>
+    <div class="prefs"><button id="favoriteRegion" onclick="toggleFavorite()">☆ 관심 지역 저장</button><button onclick="goFavorite()">관심 지역 보기</button><select id="sortJobs" aria-label="정렬" onchange="renderJobs()"><option value="new">최신 게시글순</option><option value="old">오래된 게시글순</option></select></div><div class="filter-label">출처 카페</div><select id="sourceCafe" aria-label="출처 카페" onchange="renderJobs()" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:white;color:#1e293b;margin-bottom:10px"><option value="">전체 카페</option><option value="certified" id="certifiedFilter">쿠택몬 인증 벤더사만 보기</option><option value="31353120">쿠택몬</option><option value="19801846">택배종사자모임</option><option value="30550937">전국택배 구인구직</option></select><div style="font-size:12px;color:#166534;margin:0 0 8px">구인 지도 녹색 테두리: 쿠택몬 인증 벤더사 공고 포함 지역</div><div class="filter-label">근무 시간</div>
     <div class="filter-bar" id="shiftFilter"></div>
     <div class="filter-label">구인 유형</div><div class="filter-bar" id="typeFilter"></div>
     <div class="filter-label">지역 선택</div>
@@ -276,12 +277,13 @@ function toggleFavorite(){
 function goFavorite(){if(favorite)selectRegion(favorite);else alert("먼저 관심 지역을 저장해 주세요.");}
 function updateMapCounts(){
  const source=document.getElementById("sourceCafe")?.value||"",query=(document.getElementById("jobSearch")?.value||"").trim().toLowerCase();
- const matching=jobs.filter(j=>(!source||sourceCafeId(j)===source)&&(!query||[j["시_도"],j["시_군_구"],j["제목"],j["주야간"]].join(" ").toLowerCase().includes(query))&&(currentShift==="전체"||j["주야간"]===currentShift)&&(currentType==="전체"||(j["구인유형"]||"일반 구인")===currentType));
- const counts={};matching.forEach(j=>window.jobRegions(j).forEach(([r])=>counts[r]=(counts[r]||0)+1));
+ const matching=jobs.filter(j=>sourceMatches(j,source)&&(!query||[j["시_도"],j["시_군_구"],j["제목"],j["주야간"]].join(" ").toLowerCase().includes(query))&&(currentShift==="전체"||j["주야간"]===currentShift)&&(currentType==="전체"||(j["구인유형"]||"일반 구인")===currentType));
+ const counts={},certCounts={};matching.forEach(j=>window.jobRegions(j).forEach(([r])=>{counts[r]=(counts[r]||0)+1;if(certifiedVendor(j))certCounts[r]=(certCounts[r]||0)+1;}));
  const max=Math.max(1,...Object.values(counts));
  document.querySelectorAll(".region-group").forEach(g=>{
   const n=counts[g.dataset.region]||0,p=g.querySelector(".region-path"),l=g.querySelector(".region-label");
   if(p)p.setAttribute("fill",!n?"#f1f5f9":window.jobMode==="jobseeker"?(n/max>.65?"#047857":n/max>.3?"#34d399":"#a7f3d0"):(n/max>.65?"#2563eb":n/max>.3?"#60a5fa":"#bfdbfe"));
+  if(p){p.setAttribute("stroke",certCounts[g.dataset.region]?"#15803d":"#ffffff");p.setAttribute("stroke-width",certCounts[g.dataset.region]?"2.5":"1");}
   if(l)l.textContent=g.dataset.region+" "+n;
  });
 }
@@ -298,8 +300,11 @@ function postedLabel(j){
  return new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(n)+" · "+age;
 }
 function sourceCafeId(j){return String(j["링크"]||"").match(/cafes\/(\d+)\/articles\//)?.[1]||"";}
+function certifiedVendor(j){return window.jobMode!=="jobseeker"&&sourceCafeId(j)==="31353120";}
+function sourceMatches(j,source){return !source||(source==="certified"?certifiedVendor(j):sourceCafeId(j)===source);}
 function sourceCafeName(j){return ({"31353120":"쿠택몬","19801846":"택배종사자모임","30550937":"전국택배 구인구직"})[sourceCafeId(j)]||"기타 카페";}
 function renderJobs() {
+ const certOption=document.getElementById("certifiedFilter");if(certOption){certOption.hidden=window.jobMode==="jobseeker";certOption.disabled=certOption.hidden;}
  updateMapCounts();
  document.getElementById("favoriteRegion").textContent=favorite===currentRegion?"★ 관심 지역 해제":favorite?"☆ 관심 지역 변경 ("+favorite+")":"☆ 관심 지역 저장";
   const regions = ["전체", ...new Set(jobs.flatMap(j=>window.jobRegions(j).map(x=>x[0])))];
@@ -321,7 +326,7 @@ function renderJobs() {
     const text = [j["시_도"], j["시_군_구"], j["제목"], j["주야간"]].join(" ").toLowerCase();
     const typeOk = currentType === "전체" || (j["구인유형"] || "일반 구인") === currentType;
     const source=document.getElementById("sourceCafe")?.value||"";
-    return (!source||sourceCafeId(j)===source)&&shiftOk && typeOk && (!query || text.includes(query));
+    return sourceMatches(j,source)&&shiftOk && typeOk && (!query || text.includes(query));
   });
   filtered.sort((a,b)=>{const x=postedTime(a),y=postedTime(b);return (x&&y?0:x?-1:y?1:0)||(document.getElementById("sortJobs").value==="old"?1:-1)*(x&&y?x-y:articleNumber(a)-articleNumber(b));});
   const recent=new Set([...jobs].sort((a,b)=>articleNumber(b)-articleNumber(a)).slice(0,15).map(articleNumber));
@@ -339,7 +344,7 @@ function renderJobs() {
     const details=[title.match(/(?:지원금|입사지원금)\s*[0-9０-９oO,.]+\s*(?:만원|만 원)/)?.[0],title.match(/(?:아파트|올아파트)\s*\d+\s*%/)?.[0],title.match(/주\s*\d\s*일/)?.[0],title.includes("고정휴무")?"고정휴무":null,title.includes("고정주차")?"고정주차":null].filter(Boolean);
     const mobile=window.matchMedia("(max-width: 768px), (pointer: coarse)").matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); const link=articleNumber(j)?(mobile?"https://m.cafe.naver.com/ca-fe/web/cafes/":"https://cafe.naver.com/f-e/cafes/")+(String(j["링크"]||"").match(/cafes\/(\d+)\/articles\//)?.[1]||(window.jobMode==="jobseeker"?"19801846":"31353120"))+"/articles/"+articleNumber(j):"#"; const target=mobile?"_self":"_blank";
     return `<div class="job-card">
-      <div class="job-head">${postedTime(j)&&Date.now()-postedTime(j)<86400000?'<span class="new-tag" title="게시 후 24시간 이내">NEW</span>':""}
+      <div class="job-head">${certifiedVendor(j)?'<span class="certified-vendor" title="쿠택몬 인증 벤더사가 등록한 구인정보이며 근무조건을 보증하지 않습니다.">✓ 쿠택몬 인증 벤더사</span>':""}${postedTime(j)&&Date.now()-postedTime(j)<86400000?'<span class="new-tag" title="게시 후 24시간 이내">NEW</span>':""}
       <span class="badge-shift" style="color:${sColor}">${escapeJobText(shift)}</span>
       <span class="badge-loc" style="background:#ecfdf5;color:#047857">${escapeJobText(j["구인유형"]||"일반 구인")}</span></div>
       <div style="font-size:12px;color:#475569;font-weight:700;margin:6px 0">출처 · ${escapeJobText(sourceCafeName(j))}</div>
