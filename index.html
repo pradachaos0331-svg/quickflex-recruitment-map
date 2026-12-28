@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
-<link rel="manifest" href="manifest.webmanifest">
+<script>
+(()=>{const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);const link=document.createElement("link");link.rel="manifest";link.href=mobile?"manifest-mobile.webmanifest":"manifest-pc.webmanifest";document.head.appendChild(link);})();
+</script>
 <title>전국 택배 구인·구직 지도 | 쿠택몬</title>
 <meta name="description" content="전국 택배 구인·구직 정보를 지역별로 확인하고 오픈채팅 커뮤니티에 참여하세요.">
 <meta property="og:type" content="website">
