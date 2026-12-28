@@ -55,10 +55,18 @@ async function drafts(request,env,write){
  const newId=random();const result=await env.AUTH_DB.prepare("INSERT INTO recruit_ads(account_hash,draft_id,title,payload,updated_at) SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM recruit_ads WHERE account_hash=?)<100").bind(id,newId,payload.title,JSON.stringify(payload),now,id).run();return result.meta.changes?json({ok:true,id:newId}):json({error:"limit reached"},409);
  }catch{return json({error:"draft unavailable"},503);}
 }
+async function publishHistory(request,env){
+ try{
+ const id=await account(request,env);if(!id)return json({error:"login required"},401);
+ const rows=await env.AUTH_DB.prepare("SELECT title,cafe,status,article_id,attempted_at FROM recruit_publish_history WHERE account_hash=? ORDER BY attempted_at DESC,event_id DESC LIMIT 100").bind(id).all();
+ return json({history:rows.results||[]});
+ }catch{return json({error:"history unavailable"},503);}
+}
 export async function onRequestGet({request,env,params}){
  const u=new URL(request.url);if(u.origin!==HOST)return json({error:"host"},403);
  const action=params.action;
  if(!env.NAVER_CLIENT_ID||!env.NAVER_CLIENT_SECRET||!env.AUTH_DB||!env.SESSION_ENCRYPTION_KEY||env.SESSION_ENCRYPTION_KEY.length<32)return json({error:"configuration",client:!!env.NAVER_CLIENT_ID,secret:!!env.NAVER_CLIENT_SECRET,db:!!env.AUTH_DB,key:!!env.SESSION_ENCRYPTION_KEY&&env.SESSION_ENCRYPTION_KEY.length>=32},503);
+ if(action==="history")return publishHistory(request,env);
  if(action==="draft")return drafts(request,env,false);
  if(action==="company")return company(request,env,false);
  if(action==="session"){try{const sid=read(request,"recruit_session");const row=sid?await env.AUTH_DB.prepare("SELECT expires_at FROM auth_sessions WHERE session_hash=? AND expires_at>?").bind(await hash(sid),Date.now()).first():null;return json({authenticated:!!row});}catch{return json({authenticated:false,error:"session"},503);}}
