@@ -31,7 +31,7 @@ export async function onRequestPost({request,env}){
  const data=new FormData();data.append("subject",encodeURIComponent(title));data.append("content",encodeURIComponent(escapeHtml((cafe==="쿠택몬"?kutak:body)||"자세한 모집 내용은 첨부 이미지를 확인해 주세요.").replace(/\r?\n/g,"<br>")+files.map((_,i)=>'<br><img src="#'+i+'" />').join("")));for(const file of files)data.append("image",file,file.name);
  const res=await fetch("https://openapi.naver.com/v1/cafe/"+targets[cafe]+"/articles",{method:"POST",headers:{Authorization:"Bearer "+token},body:data,redirect:"error"});
  const out=await res.json();const article=out.message?.result;const ok=res.ok&&String(out.message?.status)==="200"&&!!article?.articleId;
- results.push({cafe,status:ok?"success":res.status>=500||res.ok?"unknown":"failed",http:res.status,articleId:ok?article.articleId:null});
+ results.push({cafe,status:ok?"success":res.status>=500||res.ok?"unknown":"failed",http:res.status,articleId:ok?article.articleId:null,errorCode:ok?null:String(out.errorCode||out.message?.error?.code||out.message?.status||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,80),errorMessage:ok?null:String(out.errorMessage||out.message?.error?.message||out.message?.message||"").replace(/Bearer\s+\S+/gi,"[redacted]").split(token).join("[redacted]").slice(0,300)});
  }catch{results.push({cafe,status:"unknown"});}
  }
  return json({results});
