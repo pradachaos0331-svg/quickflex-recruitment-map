@@ -38,14 +38,21 @@ const draftFields=["title","body","region","count","qualifications","contact_pho
 async function drafts(request,env,write){
  try{
  const id=await account(request,env);if(!id)return json({error:"login required"},401);
- if(!write){const row=await env.AUTH_DB.prepare("SELECT payload,updated_at FROM recruit_drafts WHERE account_hash=?").bind(id).first();return json({draft:row?JSON.parse(row.payload):null,updated_at:row?.updated_at||null});}
+ if(!write){const rows=await env.AUTH_DB.prepare("SELECT draft_id,title,updated_at FROM recruit_ads WHERE account_hash=? ORDER BY updated_at DESC,draft_id LIMIT 100").bind(id).all();return json({ads:rows.results||[]});}
  const raw=await request.text();if(raw.length>40000)return json({error:"too large"},413);
- const d=JSON.parse(raw);
- if(d.delete===true){await env.AUTH_DB.prepare("DELETE FROM recruit_drafts WHERE account_hash=?").bind(id).run();return json({ok:true});}
+ const d=JSON.parse(raw);const key=typeof d.id==="string"&&/^[a-f0-9]{64}$/.test(d.id)?d.id:null;
+ if(d.action==="load"||d.action==="delete"){
+ if(!key)return json({error:"invalid id"},400);
+ if(d.action==="load"){const row=await env.AUTH_DB.prepare("SELECT payload,updated_at FROM recruit_ads WHERE account_hash=? AND draft_id=?").bind(id,key).first();return row?json({draft:JSON.parse(row.payload),updated_at:row.updated_at}):json({error:"not found"},404);}
+ const result=await env.AUTH_DB.prepare("DELETE FROM recruit_ads WHERE account_hash=? AND draft_id=?").bind(id,key).run();return result.meta.changes?json({ok:true}):json({error:"not found"},404);
+ }
+ if(d.action!=="save"||(d.id!=null&&!key))return json({error:"invalid action"},400);
  const payload={};for(const k of draftFields){const v=d[k];if(typeof v!=="string"||v.length>(k==="body"?20000:k==="title"?100:500))return json({error:"invalid field"},400);payload[k]=v;}
+ if(!payload.title.trim())return json({error:"title required"},400);
  if(!Array.isArray(d.cafes)||d.cafes.some(c=>!["쿠택몬","택배종사자모임"].includes(c)))return json({error:"invalid cafes"},400);
- payload.cafes=[...new Set(d.cafes)];
- await env.AUTH_DB.prepare("INSERT INTO recruit_drafts(account_hash,payload,updated_at) VALUES(?,?,?) ON CONFLICT(account_hash) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at").bind(id,JSON.stringify(payload),Date.now()).run();return json({ok:true});
+ payload.cafes=[...new Set(d.cafes)];const now=Date.now();
+ if(key){const result=await env.AUTH_DB.prepare("UPDATE recruit_ads SET title=?,payload=?,updated_at=? WHERE account_hash=? AND draft_id=?").bind(payload.title,JSON.stringify(payload),now,id,key).run();return result.meta.changes?json({ok:true,id:key}):json({error:"not found"},404);}
+ const newId=random();const result=await env.AUTH_DB.prepare("INSERT INTO recruit_ads(account_hash,draft_id,title,payload,updated_at) SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM recruit_ads WHERE account_hash=?)<100").bind(id,newId,payload.title,JSON.stringify(payload),now,id).run();return result.meta.changes?json({ok:true,id:newId}):json({error:"limit reached"},409);
  }catch{return json({error:"draft unavailable"},503);}
 }
 export async function onRequestGet({request,env,params}){
