@@ -5,7 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
 <script>
-(()=>{const app=new URLSearchParams(location.search).get("app");const mobile=app==="mobile"||(app!=="pc"&&(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.userAgentData?.mobile===true||(navigator.maxTouchPoints>0&&matchMedia("(pointer: coarse)").matches)));const inApp=/KAKAOTALK/i.test(navigator.userAgent);const touchMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.userAgentData?.mobile===true||navigator.maxTouchPoints>0;const installed=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;if(!installed&&(app==="mobile"||(app!=="pc"&&inApp&&touchMobile)))document.documentElement.classList.add("mobile-web");const link=document.createElement("link");link.rel="manifest";link.href=mobile?"manifest-mobile.webmanifest?v=2":"manifest-pc.webmanifest?v=2";document.head.appendChild(link);})();
+(()=>{
+ const root=document.documentElement;
+ const app=new URLSearchParams(location.search).get("app");
+ const explicit=app==="mobile"||app==="pc"?app:null;
+ const query=s=>matchMedia(s).matches;
+ const mobileUA=/Android|iPhone|iPad|iPod|Mobile|KAKAOTALK/i.test(navigator.userAgent)||navigator.userAgentData?.mobile===true;
+ const touch=Number(navigator.maxTouchPoints||0)>0;
+ const standalone=()=>query("(display-mode: standalone)")||query("(display-mode: fullscreen)")||navigator.standalone===true;
+ const smallScreen=()=>Math.min(screen.width||Infinity,screen.height||Infinity)<=820;
+ const mobileDevice=()=>mobileUA||(touch&&(query("(pointer: coarse)")||(standalone()&&smallScreen())||(query("(any-pointer: coarse)")&&smallScreen())));
+ const choose=()=>explicit?explicit==="mobile":mobileDevice()||query("(max-width: 760px)");
+ const link=document.createElement("link");link.rel="manifest";
+ let activeMode="";
+ const apply=()=>{
+  const mobile=choose(), mode=mobile?"mobile":"pc";
+  root.classList.toggle("layout-mobile",mobile);
+  root.classList.toggle("layout-desktop",!mobile);
+  root.dataset.layout=mode;
+  root.classList.toggle("mobile-web",mobile&&!standalone());
+  if(mode!==activeMode){link.href=mobile?"manifest-mobile.webmanifest?v=2":"manifest-pc.webmanifest?v=2";activeMode=mode;}
+ };
+ window.kutakmonLayout={isMobile:()=>root.dataset.layout==="mobile",explicit,select(mode){if(!["mobile","pc"].includes(mode))return;const url=new URL(location.href);url.searchParams.set("app",mode);location.assign(url.href);}};
+ apply();document.head.appendChild(link);
+ window.addEventListener("resize",apply,{passive:true});
+ window.addEventListener("orientationchange",apply,{passive:true});
+})();
+
 </script>
 <title>전국 택배 구인·구직 지도 | 쿠택몬</title>
 <meta name="description" content="전국 택배 구인·구직 정보를 지역별로 확인하고 오픈채팅 커뮤니티에 참여하세요.">
@@ -343,6 +369,152 @@ body[data-live-view="home"] #refreshPanel{display:none!important}
 @media(min-width:760px){body .partner-strip{grid-template-columns:1.25fr 1fr!important}}
 
 </style>
+<style id="kutakmon-explicit-layout">
+/* Explicit layout modes: mobile PWA launch overrides viewport and desktop UA. */
+html.layout-mobile{
+ --u:max(1px,calc(100vw / 430));
+ width:100%;max-width:100%;overflow-x:hidden;
+ -webkit-text-size-adjust:100%;text-size-adjust:100%;
+}
+html.layout-mobile body{
+ width:100%;max-width:100%;overflow-x:hidden;font-size:calc(18 * var(--u));line-height:1.45;
+ padding-bottom:calc(94 * var(--u) + env(safe-area-inset-bottom,0px));
+}
+html.layout-mobile #homeScreen{
+ max-width:none;width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(12 * var(--u));
+ padding:calc(12 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u));box-sizing:border-box;
+}
+html.layout-mobile #homeScreen[hidden]{display:none!important}
+html.layout-mobile .home-heading{display:flex;gap:calc(7 * var(--u));flex-wrap:wrap}
+html.layout-mobile .home-heading>div:first-child{flex:1 1 130px;min-width:0}
+html.layout-mobile .home-heading h1{font-size:calc(32 * var(--u));line-height:1.15}
+html.layout-mobile .home-heading p{font-size:calc(14 * var(--u));line-height:1.35;white-space:normal}
+html.layout-mobile #homeInstallMount #pwaInstallButton,html.layout-mobile #homeRefresh{
+ font-size:calc(15 * var(--u))!important;min-height:calc(45 * var(--u))!important;
+ padding:calc(8 * var(--u)) calc(9 * var(--u))!important;border-radius:calc(10 * var(--u));white-space:nowrap;
+}
+html.layout-mobile #homeRefresh svg{width:calc(19 * var(--u));height:calc(19 * var(--u))}
+html.layout-mobile .home-overview{padding:calc(13 * var(--u)) calc(12 * var(--u));border-radius:calc(16 * var(--u))}
+html.layout-mobile .home-overview h2{font-size:calc(23 * var(--u))}
+html.layout-mobile .home-overview>p:not(.home-data-note){font-size:calc(14 * var(--u));margin:calc(3 * var(--u)) 0 calc(9 * var(--u))}
+html.layout-mobile .home-counts{gap:calc(8 * var(--u))}
+html.layout-mobile .home-counts button{min-height:calc(92 * var(--u));padding:calc(10 * var(--u));gap:calc(4 * var(--u));border-radius:calc(12 * var(--u))}
+html.layout-mobile .home-counts button>span:first-child{font-size:calc(16 * var(--u));line-height:1.3}
+html.layout-mobile .home-counts strong{font-size:calc(32 * var(--u));line-height:1.1}
+html.layout-mobile .home-counts .home-count-more{font-size:calc(13 * var(--u));line-height:1.3}
+html.layout-mobile .home-overview .home-data-note{font-size:calc(13 * var(--u));line-height:1.4}
+html.layout-mobile .home-map-card{padding:calc(9 * var(--u));border-radius:calc(15 * var(--u));min-width:0}
+html.layout-mobile .home-section-heading{gap:calc(7 * var(--u));margin-bottom:calc(8 * var(--u))}
+html.layout-mobile .home-section-heading h2{font-size:calc(21 * var(--u));line-height:1.3;word-break:keep-all}
+html.layout-mobile .home-section-heading button{font-size:calc(15 * var(--u));min-height:calc(44 * var(--u));gap:calc(5 * var(--u))}
+html.layout-mobile .map-expand svg{width:calc(16 * var(--u));height:calc(16 * var(--u))}
+html.layout-mobile .home-map-controls{padding:calc(3 * var(--u));gap:calc(4 * var(--u));border-radius:calc(10 * var(--u));margin-bottom:calc(6 * var(--u))}
+html.layout-mobile .home-map-controls button{min-height:calc(47 * var(--u));font-size:calc(18 * var(--u));font-weight:800;padding:calc(7 * var(--u))}
+html.layout-mobile #homeModeStatus,html.layout-mobile .home-map-hint{font-size:calc(13 * var(--u));line-height:1.45}
+html.layout-mobile #homeMapMount{border-radius:calc(12 * var(--u));padding:0}
+html.layout-mobile #homeMapMount #koreaMap,html.layout-mobile #fullMapMount #koreaMap{
+ width:100%!important;max-width:none!important;min-width:0!important;height:auto!important;min-height:0!important;max-height:none!important;
+ aspect-ratio:430/520!important;margin:0 auto!important;
+}
+html.layout-mobile #koreaMap .map-tag .region-label{font-size:13px!important;font-weight:900}
+html.layout-mobile #koreaMap .map-tag .region-cert-label{font-size:10px!important;font-weight:800}
+html.layout-mobile .kutakmon-watermark{font-size:calc(13 * var(--u));bottom:calc(8 * var(--u));right:calc(8 * var(--u))}
+html.layout-mobile .home-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(7 * var(--u))}
+html.layout-mobile .home-shortcuts button{padding:calc(10 * var(--u)) calc(7 * var(--u));gap:calc(4 * var(--u));border-radius:calc(12 * var(--u))}
+html.layout-mobile .home-shortcut-icon{width:calc(38 * var(--u));height:calc(38 * var(--u))}
+html.layout-mobile .home-shortcut-icon svg{width:calc(26 * var(--u));height:calc(26 * var(--u))}
+html.layout-mobile .home-shortcuts strong{font-size:calc(16 * var(--u))}
+html.layout-mobile .home-shortcuts small{font-size:calc(13 * var(--u))}
+html.layout-mobile .home-job{padding:calc(13 * var(--u));gap:calc(5 * var(--u))}
+html.layout-mobile .home-job strong{font-size:calc(18 * var(--u));line-height:1.45}
+html.layout-mobile .home-job small{font-size:calc(14 * var(--u))}
+html.layout-mobile .home-job-badge{font-size:calc(13 * var(--u));padding:calc(4 * var(--u)) calc(7 * var(--u))}
+html.layout-mobile .home-empty{font-size:calc(16 * var(--u))}
+html.layout-mobile #liveNav{
+ position:fixed;bottom:0;left:0;right:0;max-width:none;width:100%;box-sizing:border-box;
+ padding:calc(7 * var(--u)) calc(4 * var(--u)) calc(8 * var(--u) + env(safe-area-inset-bottom,0px));gap:0;
+}
+html.layout-mobile #liveNav button{
+ flex:1 1 0;min-width:0;max-width:none;min-height:calc(66 * var(--u));font-size:calc(15 * var(--u));
+ line-height:1.25;gap:calc(4 * var(--u));padding:0;
+}
+html.layout-mobile #liveNav .nav-icon{width:calc(47 * var(--u));height:calc(34 * var(--u));border-radius:calc(11 * var(--u))}
+html.layout-mobile #liveNav .nav-icon svg{width:calc(26 * var(--u));height:calc(26 * var(--u))}
+html.layout-mobile #liveNav .nav-write .nav-plus{width:calc(36 * var(--u));height:calc(36 * var(--u));border-radius:calc(12 * var(--u))}
+html.layout-mobile #pageBackBar{padding:calc(8 * var(--u)) calc(10 * var(--u))}
+html.layout-mobile #pageBack{font-size:calc(17 * var(--u))!important;min-height:calc(47 * var(--u));padding:calc(9 * var(--u)) calc(13 * var(--u))}
+html.layout-mobile #pageBack .back-chevron{width:calc(10 * var(--u));height:calc(10 * var(--u))}
+html.layout-mobile #currentViewTitle{font-size:calc(18 * var(--u))}
+html.layout-mobile body .container{
+ display:flex!important;flex-direction:column!important;gap:calc(11 * var(--u));margin:calc(9 * var(--u)) auto;
+ padding:0 calc(10 * var(--u));width:100%!important;max-width:100%!important;box-sizing:border-box;
+}
+html.layout-mobile body .container[hidden],html.layout-mobile body .map-box[hidden]{display:none!important}
+html.layout-mobile body .map-box,html.layout-mobile body .list-box{flex:0 0 auto!important;width:100%!important;max-width:none!important;min-width:0!important;padding:calc(10 * var(--u));border-radius:calc(15 * var(--u));box-sizing:border-box}
+html.layout-mobile body .map-box h3,html.layout-mobile body .list-box h3{font-size:calc(23 * var(--u))!important;line-height:1.3}
+html.layout-mobile body .map-box p,html.layout-mobile body .map-legend,html.layout-mobile body .map-tools button{font-size:calc(15 * var(--u))!important}
+html.layout-mobile body .map-tools button{min-height:calc(44 * var(--u))}
+html.layout-mobile body .dashboard-hero{padding:calc(10 * var(--u));margin:calc(9 * var(--u)) calc(10 * var(--u))!important;gap:calc(8 * var(--u))}
+html.layout-mobile body .dashboard-hero h1{font-size:calc(22 * var(--u))!important}
+html.layout-mobile body .dashboard-hero p{font-size:calc(14 * var(--u))!important}
+html.layout-mobile body .dashboard-hero svg{width:calc(42 * var(--u))}
+html.layout-mobile body #refreshPanel{max-width:none;margin:calc(9 * var(--u)) calc(10 * var(--u))!important;padding:calc(8 * var(--u))!important}
+html.layout-mobile body .job-mode-tabs button{font-size:calc(19 * var(--u))!important;min-height:calc(48 * var(--u))!important;padding:calc(8 * var(--u))!important}
+html.layout-mobile body #refreshRequest{font-size:calc(20 * var(--u))!important;min-height:calc(58 * var(--u))!important;padding:calc(10 * var(--u))!important;white-space:normal!important;line-height:1.4!important}
+html.layout-mobile body #refreshMessage{font-size:calc(15 * var(--u))!important}
+html.layout-mobile body .dashboard-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:calc(7 * var(--u));margin:calc(9 * var(--u)) calc(10 * var(--u));max-width:none}
+html.layout-mobile body .dashboard-tabs button{font-size:calc(17 * var(--u))!important;min-height:calc(66 * var(--u))!important;padding:calc(7 * var(--u))!important}
+html.layout-mobile body .dashboard-tabs button strong{font-size:calc(25 * var(--u))!important}
+html.layout-mobile body .district-panel{padding:calc(9 * var(--u))}
+html.layout-mobile body .district-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:calc(6 * var(--u))}
+html.layout-mobile body .district-grid button{font-size:calc(17 * var(--u))!important;min-height:calc(67 * var(--u))!important;padding:calc(6 * var(--u))!important;line-height:1.25}
+html.layout-mobile body .district-grid button strong{font-size:calc(24 * var(--u))!important}
+html.layout-mobile body .district-grid small{font-size:calc(13 * var(--u))!important}
+html.layout-mobile body #districtSummary,html.layout-mobile body .stat-pill,html.layout-mobile body .filter-label{font-size:calc(16 * var(--u))!important;line-height:1.45}
+html.layout-mobile body .list-box input,html.layout-mobile body .list-box select,html.layout-mobile body .list-box button,html.layout-mobile body .advanced-filters summary{
+ font-size:calc(16 * var(--u))!important;min-height:calc(47 * var(--u));box-sizing:border-box;
+}
+html.layout-mobile body .list-box .district-grid button{font-size:calc(17 * var(--u))!important}
+html.layout-mobile body .filter-btn{padding:calc(7 * var(--u)) calc(10 * var(--u))!important}
+html.layout-mobile body .prefs{gap:calc(6 * var(--u))}
+html.layout-mobile body .job-card{font-size:calc(18 * var(--u));padding:calc(14 * var(--u))!important;line-height:1.55!important;margin:calc(9 * var(--u)) 0;border-radius:calc(12 * var(--u))}
+html.layout-mobile body .job-card .job-place{font-size:calc(23 * var(--u))!important;line-height:1.35}
+html.layout-mobile body .job-card .job-title{font-size:calc(21 * var(--u))!important;line-height:1.5!important;word-break:keep-all;overflow-wrap:anywhere}
+html.layout-mobile body .job-card .job-head span{font-size:calc(14 * var(--u))!important}
+html.layout-mobile body .job-card>div[style*="font-size"],html.layout-mobile body .job-card .job-detail span{font-size:calc(15 * var(--u))!important}
+html.layout-mobile body .job-card .job-open{font-size:calc(18 * var(--u))!important;min-height:calc(50 * var(--u));padding:calc(12 * var(--u))!important}
+html.layout-mobile body .partner-strip{grid-template-columns:minmax(0,1fr)!important;max-width:none;gap:calc(8 * var(--u));padding:0 calc(10 * var(--u));margin:calc(10 * var(--u)) auto}
+html.layout-mobile body .partner-strip .official-card{padding:calc(14 * var(--u))!important;gap:calc(10 * var(--u))!important}
+html.layout-mobile body .official-card .partner-icon{width:calc(43 * var(--u))!important;height:calc(43 * var(--u))!important;flex:0 0 calc(43 * var(--u))!important}
+html.layout-mobile body .official-card .partner-icon svg{width:calc(30 * var(--u))!important;height:calc(30 * var(--u))!important}
+html.layout-mobile body .official-card .partner-copy strong{font-size:calc(23 * var(--u))!important}
+html.layout-mobile body .official-card .partner-copy small{font-size:calc(14 * var(--u))!important;line-height:1.45}
+html.layout-mobile body .official-card .cupick-slogan{font-size:calc(16 * var(--u))!important}
+html.layout-mobile body .official-card .official-cta{font-size:calc(15 * var(--u))!important;flex:1 0 100%;box-sizing:border-box;text-align:center;min-height:calc(43 * var(--u))!important;max-width:100%}
+html.layout-mobile body .partner-strip .chat-card{padding:calc(10 * var(--u))!important}
+html.layout-mobile body .chat-card .partner-copy strong{font-size:calc(16 * var(--u))!important}
+html.layout-mobile body .chat-card .partner-copy small,html.layout-mobile body .chat-card .compact-share button{font-size:calc(14 * var(--u))!important}
+html.layout-mobile body .chat-card .compact-share button{min-height:calc(42 * var(--u))}
+html.layout-mobile #livePanel{max-width:none;margin:calc(12 * var(--u)) calc(10 * var(--u));padding:calc(15 * var(--u));border-radius:calc(15 * var(--u))}
+html.layout-mobile #livePanel h2{font-size:calc(23 * var(--u))}
+html.layout-mobile #livePanel p,html.layout-mobile #livePanel a,html.layout-mobile #livePanel button{font-size:calc(17 * var(--u));line-height:1.5}
+html.layout-mobile #livePanel a,html.layout-mobile #livePanel button{padding:calc(13 * var(--u));min-height:calc(48 * var(--u))}
+html.layout-mobile .kutakmon-credit{font-size:calc(13 * var(--u));padding:calc(16 * var(--u))}
+html.layout-mobile .kutakmon-credit strong{font-size:calc(16 * var(--u))}
+@media(max-width:365px){html.layout-mobile #homeRefresh{font-size:0!important}html.layout-mobile #homeRefresh svg{width:21px;height:21px}html.layout-mobile #liveNav button{font-size:14px}html.layout-mobile .home-shortcuts strong{font-size:15px}}
+/* PC layout: dedicated, balanced columns instead of magnified mobile controls. */
+@media(min-width:1000px){
+ html.layout-desktop #homeScreen{grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);align-items:start;gap:16px;max-width:1200px}
+ html.layout-desktop .home-heading{grid-column:1/-1;grid-row:1}
+ html.layout-desktop .home-overview{grid-column:1;grid-row:2}
+ html.layout-desktop .home-map-card{grid-column:2;grid-row:2/5;align-self:stretch}
+ html.layout-desktop .home-shortcuts{grid-column:1;grid-row:3}
+ html.layout-desktop .home-recent{grid-column:1;grid-row:4}
+ html.layout-desktop #homeMapMount #koreaMap{max-width:480px!important}
+ html.layout-desktop body .partner-strip{max-width:1200px}
+}
+
+</style>
 </head>
 <body>
 <header id="pageBackBar" hidden><button type="button" id="pageBack"><span class="back-chevron" aria-hidden="true"></span> 이전 화면</button><span id="currentViewTitle"></span></header><main id="homeScreen" aria-label="쿠택몬 홈">
@@ -554,7 +726,7 @@ function selectRegion(region,scroll=false) {
   currentDistrict="";
   document.querySelectorAll(".region-group").forEach(g => g.classList.toggle("active", g.dataset.region === region));
   renderJobs();
-  if(scroll&&window.matchMedia("(max-width:760px)").matches)document.querySelector(".district-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  if(scroll&&window.kutakmonLayout.isMobile())document.querySelector(".district-panel").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function selectShift(shift) { currentShift = shift; renderJobs(); }
 function selectType(type) { currentType = type; renderJobs(); }
@@ -660,7 +832,7 @@ function renderJobs() {
     const mode = (j["제목"] || "").includes("백업") ? "백업" : ((j["제목"] || "").includes("고정") ? "고정" : "");
     const title=String(j["제목"]||"");
     const details=[title.match(/(?:지원금|입사지원금)\s*[0-9０-９oO,.]+\s*(?:만원|만 원)/)?.[0],title.match(/(?:아파트|올아파트)\s*\d+\s*%/)?.[0],title.match(/주\s*\d\s*일/)?.[0],title.includes("고정휴무")?"고정휴무":null,title.includes("고정주차")?"고정주차":null].filter(Boolean);
-    const mobile=window.matchMedia("(max-width: 768px), (pointer: coarse)").matches||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); const link=articleNumber(j)?(mobile?"https://m.cafe.naver.com/ca-fe/web/cafes/":"https://cafe.naver.com/f-e/cafes/")+(String(j["링크"]||"").match(/cafes\/(\d+)\/articles\//)?.[1]||(window.jobMode==="jobseeker"?"19801846":"31353120"))+"/articles/"+articleNumber(j):"#"; const target=mobile?"_self":"_blank";
+    const mobile=window.kutakmonLayout.isMobile(); const link=articleNumber(j)?(mobile?"https://m.cafe.naver.com/ca-fe/web/cafes/":"https://cafe.naver.com/f-e/cafes/")+(String(j["링크"]||"").match(/cafes\/(\d+)\/articles\//)?.[1]||(window.jobMode==="jobseeker"?"19801846":"31353120"))+"/articles/"+articleNumber(j):"#"; const target=mobile?"_self":"_blank";
     return `<div class="job-card">
       <div class="job-head">${certifiedVendor(j)?'<span class="certified-vendor" title="쿠택몬 인증 벤더사가 등록한 구인정보이며 근무조건을 보증하지 않습니다.">✓ 쿠택몬 인증 벤더사</span>':""}${postedTime(j)&&Date.now()-postedTime(j)<86400000?'<span class="new-tag" title="게시 후 24시간 이내">NEW</span>':""}
       <span class="badge-shift" style="color:${sColor}">${escapeJobText(shift)}</span>
@@ -742,6 +914,8 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
    if(favorite)btn("관심 지역 해제",()=>{favorite="";try{localStorage.removeItem("quickflex-favorite");}catch{}renderPanel("account");renderJobs();});
    if(!install.hidden)btn("쿠택몬 앱 설치",()=>$("pwaInstallButton").click());
    btn("사이트 주소 복사",()=>copyJobSite());
+   const layoutNote=document.createElement("p");layoutNote.textContent="현재 화면: "+(window.kutakmonLayout.isMobile()?"모바일":"PC");panel.append(layoutNote);
+   btn(window.kutakmonLayout.isMobile()?"PC 화면으로 보기":"모바일 화면으로 보기",()=>window.kutakmonLayout.select(window.kutakmonLayout.isMobile()?"pc":"mobile"));
   }
  }
  function show(next,{region,certified,back=false}={}){
@@ -766,7 +940,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
   if(isPanel)renderPanel(next);
   updateHome();
   window.scrollTo({top:0,behavior:"auto"});
-  if(region&&(isMap||isList)&&matchMedia("(max-width:760px)").matches)document.querySelector(".district-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  if(region&&(isMap||isList)&&window.kutakmonLayout.isMobile())document.querySelector(".district-panel").scrollIntoView({behavior:"smooth",block:"start"});
  }
  async function navigate(next,opts={}){
   const token=++routeToken, mode=opts.mode||(next==="recruitment"||next==="jobseeker"?next:null);
