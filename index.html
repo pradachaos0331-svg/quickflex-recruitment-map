@@ -300,14 +300,32 @@ const jobs = [{"작성일": "1798533444640", "시_도": "경기", "시_군_구":
 // Deduplicate identical informative titles across cafes, using publication time.
 function dedupeDisplayedJobs(){
  const cutoff=Date.now()-48*60*60*1000;
- for(let i=jobs.length-1;i>=0;i--){const t=postedTime(jobs[i]);if(!t||t<=cutoff)jobs.splice(i,1);}
- const key=j=>{const t=String(j["제목"]||"").normalize("NFKC").toLowerCase().replace(/[^0-9a-z가-힣]/g,"");return t.length>=20?t:"";};
+ const norm=v=>String(v??"").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
+ const titleKey=v=>norm(v).replace(/^(?:(?:급구|재업|재등록|끌올))+/,"");
+ const digits=v=>(String(v??"").normalize("NFKC").match(/[0-9]+/g)||[]).join("|");
+ const field=v=>{const k=norm(v);return /^(미상|세부지역미상|근무시간미상|기타전국|전체|기타|일반구인|일반구직|작성자미상)?$/.test(k)?"":k;};
  const link=j=>String(j["링크"]||"").match(/cafes\/\d+\/articles\/\d+/)?.[0]||String(j["링크"]||"");
- const time=j=>{const v=j["작성일"];if(v==null||v==="")return 0;const n=Number(v);if(Number.isFinite(n)&&n>0)return n<1e12?n*1000:n;return Date.parse(v)||0;};
- const ranked=jobs.map((j,i)=>({j,i})).sort((a,b)=>time(b.j)-time(a.j)||a.i-b.i);
- const titles=new Set(),links=new Set(),keep=new Set();
- for(const {j,i} of ranked){const k=key(j),l=link(j);if((k&&titles.has(k))||(l&&links.has(l)))continue;if(k)titles.add(k);if(l)links.add(l);keep.add(i);}
- const clean=jobs.filter((j,i)=>keep.has(i));jobs.splice(0,jobs.length,...clean);
+ const fields=["시_도","시_군_구","주야간","구인유형","회사명","연락처","라우트"];
+ const sorted=jobs.filter(j=>{const t=postedTime(j);return t>cutoff;}).sort((a,b)=>postedTime(b)-postedTime(a));
+ const groups=new Map(),links=new Set(),kept=[];
+ for(const j of sorted){
+  const l=link(j);if(l&&links.has(l))continue;if(l)links.add(l);
+  const title=titleKey(j["제목"]),sig=digits(j["제목"]),key=title+"#"+sig;
+  const specific=title.length>=10||!!sig;
+  const body=norm(j["본문"]);
+  const identical=title&&(groups.get(key)||[]).some(k=>{
+   if(fields.some(f=>field(j[f])&&field(k[f])&&field(j[f])!==field(k[f])))return false;
+   const other=norm(k["본문"]);
+   if(body&&other&&body!==other)return false;
+   const sameBody=body.length>=20&&body===other;
+   if(j["중복검증보류"]===true||k["중복검증보류"]===true)return sameBody;
+   const sameIdentity=["회사명","연락처","라우트"].some(f=>field(j[f])&&field(j[f])===field(k[f]));
+   return specific||sameBody||sameIdentity;
+  });
+  if(identical)continue;
+  kept.push(j);if(title){if(!groups.has(key))groups.set(key,[]);groups.get(key).push(j);}
+ }
+ jobs.splice(0,jobs.length,...kept);
 }
 if(typeof window.jobIntent==="function"){for(let i=jobs.length-1;i>=0;i--){if(["jobseeker","excluded"].includes(window.jobIntent(jobs[i]["제목"])))jobs.splice(i,1);}}
 dedupeDisplayedJobs();
