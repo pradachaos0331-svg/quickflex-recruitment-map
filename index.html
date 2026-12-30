@@ -699,13 +699,90 @@ html.layout-mobile #homeScreen .home-brand-title{gap:5px}
 html.layout-mobile #homeScreen .home-brand-title h1{font-size:clamp(26px,7.2vw,32px)}
 html.layout-mobile #homeScreen .home-brand #homeInstallMount #pwaInstallButton{min-height:40px!important;padding:5px 7px!important;font-size:12px!important}
 html.layout-mobile #homeScreen .home-coupick{flex:0 0 clamp(110px,39%,162px);max-width:42%}
-#liveNav,#liveNav *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+
 #liveNav button{touch-action:manipulation;cursor:pointer}
 #liveNav button>*{pointer-events:none}
 #localCopyNotice{display:none}
 html.local-copy body>*:not(#localCopyNotice){display:none!important}
 html.local-copy #localCopyNotice{display:block;max-width:480px;margin:48px auto;padding:24px;text-align:center}
 </style>
+<style id="kutakmon-global-press-guard">
+html,body,body *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+input,textarea,select,[contenteditable]:not([contenteditable="false"]),[contenteditable]:not([contenteditable="false"]) *{-webkit-touch-callout:default;-webkit-user-select:text;user-select:text}
+a[data-kutakmon-href]{cursor:pointer}
+a[data-kutakmon-href]:focus-visible{outline:2px solid #2563a7;outline-offset:3px}
+</style>
+<script id="kutakmon-global-press-guard-js">
+(()=>{
+ if(document.documentElement.classList.contains("local-copy"))return;
+ const EDIT='textarea,select,[contenteditable]:not([contenteditable="false"]),input:not([type]),input[type="text"],input[type="search"],input[type="email"],input[type="password"],input[type="tel"],input[type="url"],input[type="number"],input[type="date"],input[type="time"],input[type="datetime-local"],input[type="file"]';
+ const closest=(target,selector)=>target?.closest?.(selector)||target?.parentElement?.closest?.(selector)||null;
+ const editable=target=>!!closest(target,EDIT);
+ const HOLD_MS=500;
+ let press=null,suppressClick=false;
+ window.addEventListener("pointerdown",e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  suppressClick=false;press=editable(e.target)?null:{id:e.pointerId,start:e.timeStamp};
+ },true);
+ window.addEventListener("pointerup",e=>{
+  if(press?.id!==e.pointerId)return;
+  suppressClick=suppressClick||e.timeStamp-press.start>=HOLD_MS;press=null;
+ },true);
+ window.addEventListener("pointercancel",e=>{
+  if(press?.id===e.pointerId){suppressClick=true;press=null;}
+ },true);
+ window.addEventListener("contextmenu",e=>{
+  if(editable(e.target))return;
+  e.preventDefault();e.stopImmediatePropagation();if(press)suppressClick=true;
+ },true);
+ for(const type of ["dragstart","selectstart"])window.addEventListener(type,e=>{
+  if(!editable(e.target)){e.preventDefault();e.stopImmediatePropagation();}
+ },true);
+ window.addEventListener("click",e=>{
+  if(editable(e.target))return;
+  const physical=e.detail>0||!!e.pointerType;
+  if(physical&&(suppressClick||(press&&e.timeStamp-press.start>=HOLD_MS))){
+   e.preventDefault();e.stopImmediatePropagation();suppressClick=false;press=null;
+  }
+ },true);
+ // Suppress native link previews while preserving normal taps and keyboard access.
+ const LINK="a[href]";
+ function protectLink(a){
+  if(!a.matches(LINK)||a.closest("#localCopyNotice"))return;
+  const href=a.getAttribute("href");if(!href)return;
+  a.setAttribute("data-kutakmon-href",href);
+  a.removeAttribute("href");a.setAttribute("role","link");
+  if(!a.hasAttribute("tabindex"))a.tabIndex=0;
+  a.draggable=false;
+ }
+ function scan(node){
+  if(node.nodeType!==1)return;
+  if(node.matches(LINK))protectLink(node);
+  node.querySelectorAll(LINK).forEach(protectLink);
+ }
+ const observer=new MutationObserver(records=>{
+  for(const r of records){
+   if(r.type==="attributes"){protectLink(r.target);continue;}
+   for(const node of r.addedNodes)scan(node);
+  }
+ });
+ observer.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["href"]});
+ scan(document.documentElement);
+ document.addEventListener("click",e=>{
+  const a=closest(e.target,"a[data-kutakmon-href]");
+  if(!a||e.defaultPrevented)return;
+  e.preventDefault();
+  let url;try{url=new URL(a.dataset.kutakmonHref,document.baseURI);}catch{return;}
+  if(!["http:","https:","mailto:","tel:","intent:"].includes(url.protocol))return;
+  if(a.target==="_blank"||e.ctrlKey||e.metaKey||e.shiftKey)window.open(url.href,"_blank","noopener,noreferrer");
+  else location.assign(url.href);
+ });
+ document.addEventListener("keydown",e=>{
+  const a=closest(e.target,"a[data-kutakmon-href]");
+  if(a&&e.key==="Enter"&&!e.defaultPrevented){e.preventDefault();a.click();}
+ });
+})();
+</script>
 </head>
 <body>
 <section id="localCopyNotice"><h1>쿠택몬 공식 사이트</h1><p>저장된 파일에서는 서비스를 이용할 수 없습니다.</p><a href="https://cupick-c78.pages.dev/">공식 사이트 열기</a></section>
@@ -1431,18 +1508,6 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
    try{await sync;}finally{if(token===routeToken){status.hidden=true;updateHome();}}
   }else{ $("homeModeStatus").hidden=true;show(next,opts); }
  }
- /* Keep navigation as a normal tap; do not turn a long press into a route change. */
-function protectNavPress(nav){
- let pressed=null,blocked=null;
- const buttonFor=e=>e.target.closest?.("button[data-view]");
- nav.addEventListener("pointerdown",e=>{if(!e.isPrimary||e.button!==0)return;const b=buttonFor(e);if(!b)return;blocked=null;pressed={button:b,id:e.pointerId,start:e.timeStamp};},true);
- nav.addEventListener("pointerup",e=>{if(!pressed||pressed.id!==e.pointerId)return;if(e.timeStamp-pressed.start>=500)blocked=pressed.button;pressed=null;},true);
- nav.addEventListener("pointercancel",e=>{if(pressed?.id===e.pointerId){blocked=pressed.button;pressed=null;}},true);
- nav.addEventListener("contextmenu",e=>{e.preventDefault();if(pressed)blocked=pressed.button;},true);
- for(const kind of ["dragstart","selectstart"])nav.addEventListener(kind,e=>e.preventDefault(),true);
- nav.addEventListener("click",e=>{const b=buttonFor(e);if(b&&blocked===b&&(e.detail>0||e.pointerType==="touch"||e.pointerType==="pen")){e.preventDefault();e.stopImmediatePropagation();blocked=null;}},true);
-}
-protectNavPress(nav);
  nav.querySelectorAll("[data-view]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.view)));
  $("pageBack").onclick=()=>navigate(history.pop()||"home",{back:true});
  home.querySelectorAll("[data-home-action]").forEach(b=>b.addEventListener("click",()=>{const action=b.dataset.homeAction;navigate(action==="certified"?"recruitment":action,{certified:action==="certified"});}));
