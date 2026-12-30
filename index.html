@@ -634,6 +634,7 @@ html.layout-mobile #livePanel .alert-card strong{font-size:calc(17 * var(--u))}
 #livePanel .match-tabs,#livePanel .match-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #livePanel .match-tabs button{margin:0;text-align:center;background:white;border-color:#c9d8e9;min-height:48px;word-break:keep-all}
 #livePanel .match-tabs button[aria-pressed="true"],#livePanel .match-save{background:#174b95;color:white;border-color:#174b95}
+#livePanel .match-talent-link{background:#eaf4ee;color:#176341;border-color:#bcdac8;text-align:center;font-weight:800}
 #livePanel .match-form{padding:15px;margin-top:12px;background:white;border:1px solid #dce5ef;border-radius:13px}
 #livePanel .match-form label{display:block;min-width:0;font-size:15px;font-weight:750;color:#17365d}
 #livePanel .match-form select{display:block;box-sizing:border-box;width:100%;min-height:46px;margin-top:6px;padding:9px;background:#fff;color:#17365d;border:1px solid #c7d5e5;border-radius:9px;font:inherit;font-size:16px}
@@ -676,7 +677,7 @@ select:disabled{opacity:.65;cursor:not-allowed}
 
 #sourceCafe{font-weight:750;border-color:#a7bedb!important;min-height:48px}
 label[for="sourceCafe"]{display:block;color:#17365d;cursor:pointer}
-html.layout-mobile select:not([multiple]):not([size]){background-size:calc(25 * var(--u)) calc(25 * var(--u))!important;background-position:right calc(9 * var(--u)) center!important;padding-right:calc(45 * var(--u))!important}
+html.layout-mobile select:not([multiple]):not([size]){background-size:min(36px,calc(25 * var(--u))) min(36px,calc(25 * var(--u)))!important;background-position:right min(12px,calc(9 * var(--u))) center!important;padding-right:min(60px,calc(45 * var(--u)))!important}
 #livePanel .benefit-card summary{position:relative}
 #livePanel .benefit-card summary::after{content:"";position:absolute;right:8px;top:9px;width:8px;height:8px;border-right:2px solid #22734e;border-bottom:2px solid #22734e;transform:rotate(45deg)}
 #livePanel .benefit-card[open] summary::after{transform:rotate(225deg);top:13px}
@@ -1233,6 +1234,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
    const b=document.createElement("button");b.type="button";b.textContent=label;b.setAttribute("aria-pressed",String(matchKind===kind));b.onclick=()=>{if(matchKind!==kind){matchKind=kind;matchOnlyNew=false;renderPanel("match");}};tabs.append(b);
   }
   panel.append(tabs);
+  const talent=document.createElement("a");talent.className="match-talent-link";talent.href="https://kutakmon-board.chaoswe.workers.dev/?view=talent";talent.textContent=matchKind==="recruitment"?"구직 프로필 · 받은 채용 제안 ›":"구직 기사 검색 · 채용 제안 ›";panel.append(talent);
   const form=document.createElement("form");form.className="match-form";
   const p=matchPrefs[matchKind],fields={};
   const addSelect=(key,label,items,value)=>{const l=document.createElement("label"),s=document.createElement("select");l.textContent=label;s.name=key;for(const [v,t] of items){const o=document.createElement("option");o.value=v;o.textContent=t;s.append(o);}s.value=value;l.append(s);form.append(l);fields[key]=s;return s;};
