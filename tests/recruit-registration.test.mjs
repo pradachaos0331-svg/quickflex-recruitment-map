@@ -51,7 +51,19 @@ r=await call(form({confirm:true}),{nocookie:true});assert.equal(r.status,401);as
 dbRow=null;r=await call(form({confirm:true}));assert.equal(r.status,401);assert.equal(requests.length,0);check('expired session blocked');
 profileMode='401';r=await call(form({confirm:true}));assert.equal(r.data.error,'naver_token_rejected');assert.equal(requests.length,1);check('invalid upstream token blocked before posting');
 profileMode='network';r=await call(form({confirm:true}));assert.equal(r.data.error,'naver_profile_unavailable');assert.equal(requests.length,1);check('unavailable profile blocked before posting');
-r=await call(form({confirm:true}));assert.equal(r.data.results.length,2);assert.equal(r.data.results[0].articleId,'123456');assert.match(r.data.results[1].articleUrl,/19801846\/articles\/123456$/);for(const {options} of requests.slice(1)){assert.ok(options.body instanceof URLSearchParams);assert.equal(options.body.get('subject'),sampleTitle);assert.ok(options.body.get('content').startsWith('검증용 테스트<br>&lt;태그&gt; &amp; 100%'));}assert.match(requests[1].options.body.get('content'),/모집지역/);assert.match(requests[2].options.body.get('content'),/https:\/\/cafe.naver.com\/number114/);assert.ok(!requests[2].options.body.get('content').includes('모집지역'));check('text encoding, separate subject, two cafe footer and URLs');
+r=await call(form({confirm:true}));assert.equal(r.data.results.length,2);assert.equal(r.data.results[0].articleId,'123456');assert.match(r.data.results[1].articleUrl,/19801846\/articles\/123456$/);
+for(const {options} of requests.slice(1)){
+ assert.ok(options.body instanceof URLSearchParams);
+ const wire=options.body.toString();
+ // Legacy cafe API first reads the form using MS949, then decodes the UTF-8 text.
+ // The outer form must contain %25 (encoded percent), not raw UTF-8 Korean bytes.
+ assert.match(wire,/%25ED%2595%259C%25EA%25B8%2580/);
+ const parsed=new URLSearchParams(wire);
+ assert.equal(parsed.get('subject'),encodeURIComponent(sampleTitle));
+ assert.equal(decodeURIComponent(parsed.get('subject')),sampleTitle);
+ assert.ok(decodeURIComponent(parsed.get('content')).startsWith('검증용 테스트<br>&lt;태그&gt; &amp; 100%'));
+}
+assert.match(decodeURIComponent(requests[1].options.body.get('content')),/모집지역/);assert.match(decodeURIComponent(requests[2].options.body.get('content')),/https:\/\/cafe.naver.com\/number114/);assert.ok(!decodeURIComponent(requests[2].options.body.get('content')).includes('모집지역'));check('double URL encoding on wire, Korean title/body, special characters, separate cafe footer and URLs');
 const photo1=new File(['abc'],'one.png',{type:'image/png'}),photo2=new File(['abc'],'two.jpg',{type:'image/jpeg'});
 r=await call(form({confirm:true,photos:[photo1,photo2]}));assert.equal(r.data.results[0].status,'success');for(const {options} of requests.slice(1)){assert.ok(options.body instanceof FormData);assert.equal(decodeURIComponent(options.body.get('subject')),sampleTitle);const html=decodeURIComponent(options.body.get('content'));assert.ok(html.indexOf('<img src="#0"')>0);assert.ok(html.indexOf('<img src="#1"')>html.indexOf('<img src="#0"'));assert.equal(options.body.getAll('image').length,2);assert.ok(html.indexOf('<img src="#1"')<html.lastIndexOf('쿠택몬')||html.indexOf('<img src="#1"')<html.indexOf('화물인'));}check('photo multipart encoding, repeat images, footer order');
 r=await call(form({confirm:true,photos:[new File([],'empty.png',{type:'image/png'})]}));assert.equal(r.status,400);assert.equal(requests.length,0);check('empty image blocked');
