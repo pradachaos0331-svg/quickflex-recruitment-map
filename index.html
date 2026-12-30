@@ -549,6 +549,20 @@ html.layout-mobile #homeScreen #homeRefresh svg{width:calc(17 * var(--u));height
 @media(max-width:365px){html.layout-mobile #homeScreen .home-coupick{flex-basis:145px}html.layout-mobile #homeScreen .home-overview-heading h2{font-size:19px}html.layout-mobile #homeScreen #homeRefresh{font-size:13px!important;padding:7px!important}html.layout-mobile #homeScreen .coupick-caption{font-size:12px}}
 
 </style>
+<style id="favorite-menu-style">
+#favoriteQuick{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;margin:0 0 10px;border:1px solid #d7e4f2;border-radius:12px;background:#f4f8fd;color:#174b95;text-align:left;font-weight:800}
+#favoriteQuick[hidden]{display:none!important}
+#favoriteQuickEdit{border:1px solid #bdd1e8;background:white;color:#174b95;border-radius:8px;padding:8px 12px;font:inherit;font-size:14px;min-height:40px;cursor:pointer;white-space:nowrap}
+#livePanel .favorite-select{display:block;box-sizing:border-box;width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid #b9cde4;border-radius:10px;background:white;color:#17365d;margin:8px 0 12px}
+#livePanel .favorite-save{background:#174b95;color:white;text-align:center;border-color:#174b95}#livePanel .favorite-save:disabled{opacity:.5;cursor:not-allowed}
+#livePanel label.favorite-label{color:#17365d;font-weight:750}
+body[data-live-view="favorite"] .container{display:block;max-width:1140px;box-sizing:border-box}
+body[data-live-view="favorite"] .list-box{width:100%;box-sizing:border-box}
+body[data-live-view="favorite"] #favoriteRegion,body[data-live-view="favorite"] #goFavoriteRegion{display:none}
+html.layout-mobile #favoriteQuick{font-size:calc(16 * var(--u));padding:calc(10 * var(--u))}
+html.layout-mobile #favoriteQuickEdit{font-size:calc(14 * var(--u))}
+html.layout-mobile #livePanel .favorite-select{font-size:calc(18 * var(--u));min-height:calc(48 * var(--u))}
+</style>
 </head>
 <body>
 <header id="pageBackBar" hidden><button type="button" id="pageBack"><span class="back-chevron" aria-hidden="true"></span> 이전 화면</button><span id="currentViewTitle"></span></header><main id="homeScreen" aria-label="쿠택몬 홈">
@@ -575,6 +589,7 @@ html.layout-mobile #homeScreen #homeRefresh svg{width:calc(17 * var(--u));height
 <div class="partner-card chat-card"><a class="chat-main" href="https://open.kakao.com/o/g13TBg3i" target="_blank" rel="noopener"><span class="partner-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7C12 7 4 14 4 23c0 6 4 11 10 14l-2 7 10-6h2c12 0 20-7 20-15S36 7 24 7Z" fill="currentColor"/><g fill="#fee500"><circle cx="15" cy="23" r="2"/><circle cx="24" cy="23" r="2"/><circle cx="33" cy="23" r="2"/></g></svg></span><span class="partner-copy"><strong>전국 택배 구인·구직 오픈채팅방</strong><small>기사와 업체 연결 · 신규 구인정보 공유</small></span><span class="partner-arrow">›</span></a></div>
 </div>
 <section id="refreshPanel" data-published="1798610396900" style="max-width:1068px;margin:12px auto;padding:12px 16px;text-align:center">
+<div id="favoriteQuick" hidden><span id="favoriteQuickName"></span><button type="button" id="favoriteQuickEdit">지역 변경</button></div>
 <div class="job-mode-tabs"><button type="button" data-job-mode="recruitment" aria-pressed="true" onclick="switchJobMode('recruitment')">구인정보</button><button type="button" data-job-mode="jobseeker" aria-pressed="false" onclick="switchJobMode('jobseeker')">구직정보</button></div><button id="refreshRequest" type="button" style="display:block;width:100%;box-sizing:border-box;border:0;background:#047857;color:#fff;border-radius:12px;padding:17px 16px;font-size:22px;font-weight:800;cursor:pointer;box-shadow:0 3px 8px #04785733">↻ 실시간 최신 구인글 불러오기</button>
 <p id="refreshMessage" role="status" aria-live="polite" style="font-size:13px;color:#475569;margin:8px 0">최신 게시글 실시간 조회 · 기존 데이터 유지 · 30초 간격</p>
 </section>
@@ -705,7 +720,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       <div class="stat-pill" id="shiftCount">근무시간 분류</div>
     </div>
     <div class="search-wrap"><input id="jobSearch" type="search" placeholder="지역·캠프·구인 키워드 검색" oninput="renderJobs()"></div>
-    <div class="prefs"><button id="favoriteRegion" onclick="toggleFavorite()">☆ 관심 지역 저장</button><button onclick="goFavorite()">관심 지역 보기</button><select id="sortJobs" aria-label="정렬" onchange="renderJobs()"><option value="new">최신 게시글순</option><option value="old">오래된 게시글순</option></select></div><div class="filter-label">게시글 출처</div><select id="sourceCafe" aria-label="게시글 출처" onchange="renderJobs()" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:white;color:#1e293b;margin-bottom:10px"><option value="">전체 게시글</option><option value="direct">쿠택몬 직접 등록</option><option value="certified" id="certifiedFilter">쿠택몬 인증 벤더사만 보기</option><option value="31353120">쿠택몬</option><option value="19801846">택배종사자모임</option><option value="30550937">전국택배 구인구직</option></select><div style="font-size:12px;color:#166534;margin:0 0 8px">녹색 배지: 쿠택몬 인증 벤더사 공고 건수</div><section class="advanced-filters" aria-label="검색 필터"><div class="filter-label">근무 시간</div>
+    <div class="prefs"><button id="favoriteRegion" onclick="toggleFavorite()">☆ 관심 지역 저장</button><button id="goFavoriteRegion" onclick="goFavorite()">관심 지역 보기</button><select id="sortJobs" aria-label="정렬" onchange="renderJobs()"><option value="new">최신 게시글순</option><option value="old">오래된 게시글순</option></select></div><div class="filter-label">게시글 출처</div><select id="sourceCafe" aria-label="게시글 출처" onchange="renderJobs()" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;background:white;color:#1e293b;margin-bottom:10px"><option value="">전체 게시글</option><option value="direct">쿠택몬 직접 등록</option><option value="certified" id="certifiedFilter">쿠택몬 인증 벤더사만 보기</option><option value="31353120">쿠택몬</option><option value="19801846">택배종사자모임</option><option value="30550937">전국택배 구인구직</option></select><div style="font-size:12px;color:#166534;margin:0 0 8px">녹색 배지: 쿠택몬 인증 벤더사 공고 건수</div><section class="advanced-filters" aria-label="검색 필터"><div class="filter-label">근무 시간</div>
     <div class="filter-bar" id="shiftFilter"></div>
     <div class="filter-label">구인 유형</div><div class="filter-bar" id="typeFilter"></div>
     <div class="filter-label">지역 선택</div>
@@ -922,8 +937,8 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
 <section id="livePanel" hidden></section>
 <nav id="liveNav" aria-label="쿠택몬 주요 메뉴">
 <button type="button" data-view="home" aria-label="홈"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg></span><span class="nav-label">홈</span></button>
-<button type="button" data-view="recruitment" aria-label="구인정보 보기"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="7" width="17" height="13" rx="2.2"/><path d="M8 7V5.5A2 2 0 0 1 10 3.5h4a2 2 0 0 1 2 2V7M3.5 12.5h17M10 12.5v2h4v-2"/></svg></span><span class="nav-label">구인정보</span></button>
-<button type="button" data-view="jobseeker" aria-label="구직정보 보기"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/><path d="M8 11.5a2.5 2.5 0 0 1 5 0"/></svg></span><span class="nav-label">구직정보</span></button>
+<button type="button" data-view="jobs" aria-label="구인·구직 일자리 보기"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="7" width="17" height="13" rx="2.2"/><path d="M8 7V5.5A2 2 0 0 1 10 3.5h4a2 2 0 0 1 2 2V7M3.5 12.5h17M10 12.5v2h4v-2"/></svg></span><span class="nav-label">일자리</span></button>
+<button type="button" data-view="favorite" aria-label="관심지역 일자리 보기"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M19 9c0 5-7 11-7 11S5 14 5 9a7 7 0 0 1 14 0Z"/><path d="m12 5.8 1.1 2.3 2.6.4-1.9 1.8.5 2.6-2.3-1.2-2.3 1.2.5-2.6-1.9-1.8 2.6-.4Z"/></svg></span><span class="nav-label">관심지역</span></button>
 <button type="button" data-view="write" class="nav-write" aria-label="구인·구직 글 등록"><span class="nav-icon nav-plus" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="nav-label">글 등록</span></button>
 <button type="button" data-view="account" aria-label="내 관심 지역과 앱 설정"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="8" r="3.7"/><path d="M4.5 20v-1.3c0-3.2 3.3-5.7 7.5-5.7s7.5 2.5 7.5 5.7V20"/></svg></span><span class="nav-label">내 정보</span></button>
 </nav>
@@ -932,7 +947,8 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
 (()=>{
  const $=id=>document.getElementById(id), home=$("homeScreen"), container=document.querySelector(".container"), mapBox=document.querySelector(".map-box"), partner=document.querySelector(".partner-strip"), hero=document.querySelector(".dashboard-hero"), refresh=$("refreshPanel"), nav=$("liveNav"), panel=$("livePanel"), water=document.querySelector(".kutakmon-watermark"), map=$("koreaMap");
  const install=$("pwaInstallPanel"), installParent=install.parentElement, help=$("pwaInstallHelp"), footer=document.querySelector(".kutakmon-credit"), community=document.querySelector(".community-panel");
- const titles={home:"홈",map:"전국 지도",recruitment:"구인정보",jobseeker:"구직정보",write:"글 등록",account:"내 정보"};
+ const titles={home:"홈",map:"전국 지도",recruitment:"구인정보",jobseeker:"구직정보",favorite:"관심지역", "favorite-settings":"관심지역 설정",write:"글 등록",account:"내 정보"};
+ const validFavorite=()=>regionsGeo.some(r=>r.name===favorite);
  let view="home", routeToken=0, history=[], counts={recruitment:null,jobseeker:null}, snapshots={recruitment:null,jobseeker:null};
  const day=n=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(n);
  const currentDay=()=>day(Date.now());
@@ -966,7 +982,18 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
   const boardLink=(label,view,primary=false)=>{
    const a=document.createElement("a");a.href="https://kutakmon-board.chaoswe.workers.dev/?view="+view;a.textContent=label+" ›";a.rel="noopener";if(primary)a.className="board-primary";panel.append(a);
   };
-  if(next==="write"){
+  if(next==="favorite"||next==="favorite-settings"){
+   p.textContent="자주 확인할 지역을 선택하면 하단 관심지역 메뉴에서 바로 구인·구직정보를 볼 수 있습니다.";panel.append(p);
+   const label=document.createElement("label");label.className="favorite-label";label.htmlFor="favoriteSelect";label.textContent="관심지역 선택";
+   const select=document.createElement("select");select.id="favoriteSelect";select.className="favorite-select";
+   const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="지역을 선택해 주세요";select.append(placeholder);
+   for(const region of regionsGeo){const option=document.createElement("option");option.value=region.name;option.textContent=region.name;select.append(option);}
+   select.value=validFavorite()?favorite:"";panel.append(label,select);
+   const save=document.createElement("button");save.className="favorite-save";save.textContent="저장하고 일자리 보기";save.disabled=!select.value;
+   const feedback=document.createElement("p");feedback.setAttribute("role","status");
+   select.onchange=()=>{save.disabled=!select.value;};save.onclick=()=>{if(!regionsGeo.some(r=>r.name===select.value))return;favorite=select.value;try{localStorage.setItem("quickflex-favorite",favorite);}catch{feedback.textContent="이 기기에는 저장할 수 없어 현재 접속 중에만 적용됩니다.";}navigate("favorite",{mode:window.jobMode});};panel.append(save,feedback);
+   if(validFavorite()){const clear=document.createElement("button");clear.textContent="관심지역 해제";clear.onclick=()=>{favorite="";try{localStorage.removeItem("quickflex-favorite");}catch{}renderPanel(next);renderJobs();};panel.append(clear);}
+  }else if(next==="write"){
    p.textContent="쿠택몬에 직접 구인·구직글을 등록하거나 기존 네이버 카페를 이용할 수 있습니다.";panel.append(p);
    boardLink("구인·구직 글 올리기","write",true);
    boardLink("직접 등록 구인정보","recruitment");
@@ -980,7 +1007,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
    boardLink("직접 등록 구직정보","jobseeker");
    p.textContent="이 기기에 저장된 관심 지역: "+(favorite||"미설정");panel.append(p);
    const btn=(label,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=fn;panel.append(b);};
-   btn("관심 지역 보기",()=>favorite?navigate("map",{region:favorite}):navigate("map"));
+   btn("관심지역 설정",()=>navigate("favorite-settings"));
    if(favorite)btn("관심 지역 해제",()=>{favorite="";try{localStorage.removeItem("quickflex-favorite");}catch{}renderPanel("account");renderJobs();});
    if(!install.hidden)btn("쿠택몬 앱 설치",()=>$("pwaInstallButton").click());
    btn("사이트 주소 복사",()=>copyJobSite());
@@ -991,14 +1018,15 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
  function show(next,{region,certified,back=false}={}){
   if(next==="home"&&!back)history=[];else if(next!==view&&!back)history.push(view);
   view=next;document.body.dataset.liveView=next;
-  const isHome=next==="home",isMap=next==="map",isList=next==="recruitment"||next==="jobseeker",isPanel=next==="write"||next==="account";
+  const isHome=next==="home",isMap=next==="map",isFavorite=next==="favorite"&&validFavorite(),isList=next==="recruitment"||next==="jobseeker"||isFavorite,isPanel=next==="write"||next==="account"||next==="favorite-settings"||(next==="favorite"&&!isFavorite);
+  $("favoriteQuick").hidden=!isFavorite;if(isFavorite){region=favorite;$("favoriteQuickName").textContent=favorite+" 관심지역 일자리";}
   home.hidden=!isHome;container.hidden=!(isMap||isList);panel.hidden=!isPanel;
   mapBox.hidden=isList;
   partner.hidden=!isHome;hero.hidden=!isMap;refresh.hidden=!(isMap||isList);$("dashboardTabs").hidden=!(isMap||isList);
   if(community)community.hidden=true;
   footer.hidden=isPanel;
   $("pageBackBar").hidden=isHome;$("currentViewTitle").textContent=titles[next];
-  nav.querySelectorAll("[data-view]").forEach(b=>{const selected=b.dataset.view===(isMap?"home":next);b.classList.toggle("selected",selected);if(selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+  nav.querySelectorAll("[data-view]").forEach(b=>{const selected=b.dataset.view===(isMap?"home":next==="recruitment"||next==="jobseeker"?"jobs":next==="favorite-settings"?"favorite":next);b.classList.toggle("selected",selected);if(selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   moveMap(isHome);
   if(isHome){$("homeInstallMount").append(install);home.after(help);}
   else{installParent.append(install);hero.after(help);}
@@ -1010,9 +1038,10 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
   if(isPanel)renderPanel(next);
   updateHome();
   window.scrollTo({top:0,behavior:"auto"});
-  if(region&&(isMap||isList)&&window.kutakmonLayout.isMobile())document.querySelector(".district-panel").scrollIntoView({behavior:"smooth",block:"start"});
+  if(region&&!isFavorite&&(isMap||isList)&&window.kutakmonLayout.isMobile())document.querySelector(".district-panel").scrollIntoView({behavior:"smooth",block:"start"});
  }
  async function navigate(next,opts={}){
+  if(next==="jobs")next=window.jobMode==="jobseeker"?"jobseeker":"recruitment";
   const token=++routeToken, mode=opts.mode||(next==="recruitment"||next==="jobseeker"?next:null);
   if(mode&&mode!==window.jobMode){
    const status=$("homeModeStatus");status.textContent="게시글 조회를 전환하고 있습니다…";status.hidden=false;
@@ -1030,7 +1059,8 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
  home.querySelectorAll("[data-home-action]").forEach(b=>b.addEventListener("click",()=>{const action=b.dataset.homeAction;navigate(action==="certified"?"recruitment":action,{certified:action==="certified"});}));
  home.querySelectorAll("[data-job-mode]").forEach(b=>b.addEventListener("click",()=>navigate("home",{mode:b.dataset.jobMode})));
  // Existing mode controls also update the app navigation consistently.
- refresh.querySelectorAll("[data-job-mode]").forEach(b=>{b.onclick=()=>navigate(view==="map"?"map":b.dataset.jobMode,{mode:b.dataset.jobMode});});
+ refresh.querySelectorAll("[data-job-mode]").forEach(b=>{b.onclick=()=>navigate(view==="map"?"map":view==="favorite"?"favorite":b.dataset.jobMode,{mode:b.dataset.jobMode});});
+ $("favoriteQuickEdit").onclick=()=>navigate("favorite-settings");
  const routeRegion=e=>{const region=e.target.closest?.("[data-region]")?.dataset.region;if(!region)return;if(e.type==="keydown"&&!["Enter"," "].includes(e.key))return;e.preventDefault();e.stopPropagation();navigate("map",{region});};
  $("homeMapMount").addEventListener("click",routeRegion,true);$("homeMapMount").addEventListener("keydown",routeRegion,true);
  $("homeRefresh").onclick=()=>$("refreshRequest").click();
