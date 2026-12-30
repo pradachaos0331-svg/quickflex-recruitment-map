@@ -549,6 +549,21 @@ html.layout-mobile #homeScreen #homeRefresh svg{width:calc(17 * var(--u));height
 @media(max-width:365px){html.layout-mobile #homeScreen .home-coupick{flex-basis:145px}html.layout-mobile #homeScreen .home-overview-heading h2{font-size:19px}html.layout-mobile #homeScreen #homeRefresh{font-size:13px!important;padding:7px!important}html.layout-mobile #homeScreen .coupick-caption{font-size:12px}}
 
 </style>
+<style id="member-jobs-entry">
+.member-jobs-entry{box-sizing:border-box;width:100%;margin:0 0 12px;padding:12px;border:1px solid #d5e1ed;border-radius:14px;background:#fff;color:#17365d}
+.member-jobs-entry h3{font-size:17px;line-height:1.3;margin:0 0 4px;font-weight:800}
+.member-jobs-entry p{font-size:13px;line-height:1.45;margin:0 0 10px;color:#526478}
+.member-jobs-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.member-jobs-actions a{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:44px;padding:9px 10px;box-sizing:border-box;border:1px solid #d7e2ee;border-radius:10px;color:#174b95;background:#f4f8fc;font-size:14px;font-weight:800;text-decoration:none;line-height:1.35;word-break:keep-all}
+.member-jobs-actions a:focus-visible{outline:2px solid #174b95;outline-offset:2px}
+.member-jobs-actions a[data-board-mode="jobseeker"]{color:#166534;background:#f1f8f3;border-color:#d5e8db}
+#memberListEntry .member-jobs-actions{grid-template-columns:minmax(0,1fr)}
+#homeScreen .member-jobs-entry{margin:0}
+html.layout-mobile .member-jobs-entry{padding:calc(12 * var(--u));border-radius:calc(14 * var(--u))}
+html.layout-mobile .member-jobs-entry h3{font-size:calc(18 * var(--u))}
+html.layout-mobile .member-jobs-entry p{font-size:calc(14 * var(--u))}
+html.layout-mobile .member-jobs-actions a{font-size:calc(16 * var(--u));min-height:calc(48 * var(--u));padding:calc(9 * var(--u))}
+</style>
 </head>
 <body>
 <header id="pageBackBar" hidden><button type="button" id="pageBack"><span class="back-chevron" aria-hidden="true"></span> 이전 화면</button><span id="currentViewTitle"></span></header><main id="homeScreen" aria-label="쿠택몬 홈">
@@ -557,6 +572,7 @@ html.layout-mobile #homeScreen #homeRefresh svg{width:calc(17 * var(--u));height
     <button type="button" data-home-action="recruitment"><span>오늘 신규 구인</span><strong id="homeRecruitCount">—</strong><span class="home-count-more">구인정보 보기 <span aria-hidden="true">›</span></span></button>
     <button type="button" data-home-action="jobseeker"><span>오늘 신규 구직</span><strong id="homeSeekCount">—</strong><span class="home-count-more">구직정보 보기 <span aria-hidden="true">›</span></span></button>
   </div><p class="home-data-note" id="homeDataStatus" role="status" aria-live="polite">실제 게시글 · 구직 정보 조회 중</p></section>
+  <section class="member-jobs-entry" aria-labelledby="memberHomeTitle"><h3 id="memberHomeTitle">쿠택몬 회원 등록글</h3><p>회원이 직접 올린 구인·구직글 · 로그인 후 확인</p><div class="member-jobs-actions"><a data-board-mode="recruitment" href="https://kutakmon-board.chaoswe.workers.dev/?view=recruitment"><span>회원 구인글 보기</span><span aria-hidden="true">›</span></a><a data-board-mode="jobseeker" href="https://kutakmon-board.chaoswe.workers.dev/?view=jobseeker"><span>회원 구직글 보기</span><span aria-hidden="true">›</span></a></div></section>
   <section class="home-map-card" aria-labelledby="homeMapHeading">
     <div class="home-section-heading"><h2 id="homeMapHeading">전국 일자리 현황</h2><button type="button" data-home-action="map" class="map-expand">전체 지도 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h8v8M12 4l-8 8"/></svg></button></div>
     <div class="home-map-controls" aria-label="지도 정보 선택"><button type="button" data-job-mode="recruitment" aria-pressed="true">구인 지도</button><button type="button" data-job-mode="jobseeker" aria-pressed="false">구직 지도</button></div>
@@ -675,7 +691,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     <p style="font-size:12px; color:#64748b; margin:0 0 10px 0;">지도 위 지역을 클릭하면 해당 지역 게시글만 표시됩니다.</p>
     <div class="map-tools"><button type="button" onclick="selectRegion('전체')">전국 보기</button></div><div id="fullMapMount"><svg id="koreaMap" viewBox="35 30 430 520" role="group" aria-label="대한민국 전체 지도"></svg><span class="kutakmon-watermark" aria-hidden="true">쿠택몬</span></div>
   </div>
-  <div class="list-box"><section class="district-panel"><h3 id="districtHeading">전국 지역 상세 현황</h3><div id="districtSummary"></div><div id="districtGrid" class="district-grid"></div></section>
+  <div class="list-box"><section class="member-jobs-entry" id="memberListEntry" aria-labelledby="memberListTitle"><h3 id="memberListTitle">쿠택몬 회원 등록글</h3><p>직접 등록한 글은 로그인 후 별도 게시판에서 확인할 수 있습니다.</p><div class="member-jobs-actions"><a id="memberListLink" data-board-mode="recruitment" href="https://kutakmon-board.chaoswe.workers.dev/?view=recruitment"><span id="memberListLabel">회원 구인글 보기</span><span aria-hidden="true">›</span></a></div></section><section class="district-panel"><h3 id="districtHeading">전국 지역 상세 현황</h3><div id="districtSummary"></div><div id="districtGrid" class="district-grid"></div></section>
     <div class="stats-strip">
       <div class="stat-pill" id="totalCount">전체 공고 0건</div>
       <div class="stat-pill" id="shiftCount">근무시간 분류</div>
@@ -917,7 +933,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
     const arr=snapshots[mode];counts[mode]=arr===null?null:arr.filter(j=>postedTime(j)>0&&day(postedTime(j))===currentDay()).length;
     $(id).textContent=counts[mode]===null?"—":counts[mode]+"건";
   }
-  $("homeDataStatus").textContent=counts.jobseeker===null?"실제 게시글 · 구직 정보 조회 전":"오늘 0시 이후 · 중복 제외";
+  $("homeDataStatus").textContent=counts.jobseeker===null?"카페 게시글 · 구직 정보 조회 전":"오늘 0시 이후 카페 게시글 · 중복 제외";
   const latest=(snapshots.recruitment||[]).slice().sort((a,b)=>postedTime(b)-postedTime(a)).slice(0,3);
   const list=$("homeRecentList");list.replaceChildren();
   if(!latest.length){const p=document.createElement("p");p.className="home-empty";p.textContent="표시할 최신 구인글이 없습니다.";list.append(p);}
@@ -969,6 +985,10 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
   const isHome=next==="home",isMap=next==="map",isList=next==="recruitment"||next==="jobseeker",isPanel=next==="write"||next==="account";
   home.hidden=!isHome;container.hidden=!(isMap||isList);panel.hidden=!isPanel;
   mapBox.hidden=isList;
+  const boardMode=window.jobMode==="jobseeker"?"jobseeker":"recruitment";
+  $("memberListLink").href="https://kutakmon-board.chaoswe.workers.dev/?view="+boardMode;
+  $("memberListLink").dataset.boardMode=boardMode;
+  $("memberListLabel").textContent=boardMode==="jobseeker"?"회원 구직글 보기":"회원 구인글 보기";
   partner.hidden=!isHome;hero.hidden=!isMap;refresh.hidden=!(isMap||isList);$("dashboardTabs").hidden=!(isMap||isList);
   if(community)community.hidden=true;
   footer.hidden=isPanel;
