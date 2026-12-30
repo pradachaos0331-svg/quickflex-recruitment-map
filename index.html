@@ -1032,7 +1032,12 @@ function scrollToJobSection(selector){
     const target=document.querySelector(selector);
     if(!target||!target.getClientRects().length)return;
     const bar=document.getElementById("pageBackBar");
-    const offset=bar&&!bar.hidden?bar.getBoundingClientRect().height:0;
+    // Sticky headers inside a non-scrolling overflow ancestor do not stick to the viewport.
+    let sticky=bar&&!bar.hidden&&getComputedStyle(bar).position==="sticky";
+    for(let p=bar?.parentElement;sticky&&p&&p!==document.scrollingElement;p=p.parentElement){
+      if(/^(auto|scroll|hidden|overlay)$/.test(getComputedStyle(p).overflowY))sticky=false;
+    }
+    const offset=sticky?bar.getBoundingClientRect().height:0;
     window.scrollTo({top:Math.max(0,window.scrollY+target.getBoundingClientRect().top-offset-12),behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
   });
 }
