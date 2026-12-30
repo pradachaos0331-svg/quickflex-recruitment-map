@@ -39,7 +39,7 @@ export async function onRequestGet({request,env,params}){
  const action=params.action;
  if(!env.NAVER_CLIENT_ID||!env.NAVER_CLIENT_SECRET||!env.AUTH_DB||!env.SESSION_ENCRYPTION_KEY||env.SESSION_ENCRYPTION_KEY.length<32)return json({error:"configuration",client:!!env.NAVER_CLIENT_ID,secret:!!env.NAVER_CLIENT_SECRET,db:!!env.AUTH_DB,key:!!env.SESSION_ENCRYPTION_KEY&&env.SESSION_ENCRYPTION_KEY.length>=32},503);
  if(action==="company")return company(request,env,false);
- if(action==="session"){try{const sid=read(request,"recruit_session");const row=sid?await env.AUTH_DB.prepare("SELECT expires_at FROM auth_sessions WHERE session_hash=? AND expires_at>?").bind(await hash(sid),Date.now()).first():null;return json({authenticated:!!row});}catch{return json({authenticated:false,error:"session"},503);}}
+ if(action==="session"){try{const sid=read(request,"recruit_session");const row=sid?await env.AUTH_DB.prepare("SELECT expires_at FROM auth_sessions WHERE session_hash=? AND expires_at>?").bind(await hash(sid),Date.now()).first():null;return json({authenticated:!!row,publishingEnabled:env.RECRUIT_PUBLISH_ENABLED==="true"});}catch{return json({authenticated:false,error:"session"},503);}}
  if(action==="login"){const state=random();const q=new URLSearchParams({response_type:"code",client_id:env.NAVER_CLIENT_ID,redirect_uri:CALLBACK,state});if(u.searchParams.get("reauth")==="1")q.set("auth_type","reauthenticate");return redirect("https://nid.naver.com/oauth2.0/authorize?"+q,cookie("naver_state",state,600));}
  if(action!=="callback")return json({error:"not found"},404);
  const state=read(request,"naver_state"),code=u.searchParams.get("code");
