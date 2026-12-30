@@ -33,18 +33,33 @@ export async function onRequestPost({request,env}){
  if(!title||title.length>100||body.length>30000||(!body&&!files.length)||!cafes.length||cafes.some(c=>!Object.hasOwn(targets,c))||files.length>10||files.some(x=>!(x instanceof File)||!["image/jpeg","image/png","image/gif"].includes(x.type)||!x.size||x.size>5*1024*1024)||files.reduce((a,x)=>a+x.size,0)>20*1024*1024)return json({error:"invalid input"},400);
  const kutak=cafes.includes("쿠택몬")?formatKutak(f):null;
  if(cafes.includes("쿠택몬")&&!kutak)return json({error:"쿠택몬 필수 정보 및 준수사항 동의 필요"},400);
- if(env.RECRUIT_PUBLISH_ENABLED!=="true"||f.get("confirm")!=="yes")return json({mode:"validation-only",cafes,images:files.length,valid:true,previews:cafes.map(cafe=>({cafe,body:bodyText(cafeBody(cafe,body),cafeFooter(cafe,kutak))}))});
- if(f.get("confirm")!=="yes")return json({error:"confirmation required"},400);
+
  const bytes=Uint8Array.from(atob(row.encrypted_token),c=>c.charCodeAt(0));
  const key=await crypto.subtle.importKey("raw",await crypto.subtle.digest("SHA-256",enc.encode(env.SESSION_ENCRYPTION_KEY)),{name:"AES-GCM"},false,["decrypt"]);
  const token=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12),additionalData:enc.encode(id)},key,bytes.slice(12)));
+ // Validate the current access token without attempting a cafe write.
+ const authHeaders={Authorization:"Bearer "+token};
+ try{
+ const profile=await fetch("https://openapi.naver.com/v1/nid/me",{headers:authHeaders,redirect:"error"});
+ if(profile.status===401||profile.status===403)return json({error:"naver_token_rejected"},401);
+ if(!profile.ok)return json({error:"naver_profile_unavailable"},503);
+ const member=await profile.json();
+ if(member.resultcode!=="00"||!member.response?.id)return json({error:"naver_token_rejected"},401);
+ }catch{return json({error:"naver_profile_unavailable"},503);}
+ const publishingEnabled=env.RECRUIT_PUBLISH_ENABLED==="true";
+ if(!publishingEnabled||f.get("confirm")!=="yes")return json({mode:"validation-only",cafes,images:files.length,valid:true,naverProfileVerified:true,cafeWriteVerified:false,publishingEnabled,previews:cafes.map(cafe=>({cafe,body:bodyText(cafeBody(cafe,body),cafeFooter(cafe,kutak))}))});
  const results=[];
  for(const cafe of cafes){
  try{
- const data=new FormData();data.append("subject",encodeURIComponent(title));data.append("content",encodeURIComponent(contentHtml(cafeBody(cafe,body),cafeFooter(cafe,kutak),files)));for(const file of files)data.append("image",file,file.name);
- const res=await fetch("https://openapi.naver.com/v1/cafe/"+targets[cafe]+"/articles",{method:"POST",headers:{Authorization:"Bearer "+token},body:data,redirect:"error"});
- const out=await res.json();const article=out.message?.result;const ok=res.ok&&String(out.message?.status)==="200"&&!!article?.articleId;
- results.push({cafe,status:ok?"success":res.status>=500||res.ok?"unknown":"failed",http:res.status,articleId:ok?article.articleId:null,errorCode:ok?null:String(out.errorCode||out.message?.error?.code||out.message?.status||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,80),errorMessage:ok?null:String(out.errorMessage||out.message?.error?.message||out.message?.message||"").replace(/Bearer\s+\S+/gi,"[redacted]").split(token).join("[redacted]").slice(0,300)});
+ const content=contentHtml(cafeBody(cafe,body),cafeFooter(cafe,kutak),files);
+ // Text-only requests use a single URL-encoding pass; multipart uses encoded text fields and repeated image fields.
+ const data=files.length?new FormData():new URLSearchParams();
+ data.append("subject",files.length?encodeURIComponent(title):title);
+ data.append("content",files.length?encodeURIComponent(content):content);
+ for(const file of files)data.append("image",file,file.name);
+ const res=await fetch("https://openapi.naver.com/v1/cafe/"+targets[cafe]+"/articles",{method:"POST",headers:authHeaders,body:data,redirect:"error"});
+ const out=await res.json();const article=out.message?.result;const articleId=String(article?.articleId??"");const ok=res.ok&&String(out.message?.status)==="200"&&/^[1-9][0-9]*$/.test(articleId);
+ results.push({cafe,status:ok?"success":res.status>=500||res.ok?"unknown":"failed",http:res.status,articleId:ok?articleId:null,articleUrl:ok?"https://m.cafe.naver.com/ca-fe/web/cafes/"+targets[cafe].split("/")[0]+"/articles/"+articleId:null,errorCode:ok?null:String(out.errorCode||out.message?.error?.code||out.message?.status||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,80),errorMessage:ok?null:String(out.errorMessage||out.message?.error?.message||out.message?.message||"").replace(/Bearer\s+\S+/gi,"[redacted]").split(token).join("[redacted]").slice(0,300)});
  }catch{results.push({cafe,status:"unknown"});}
  }
  return json({results});
