@@ -627,6 +627,33 @@ html.layout-mobile #livePanel .alert-card strong{font-size:calc(17 * var(--u))}
 #livePanel .match-option strong{display:block;color:#17365d;line-height:1.4}
 #livePanel .match-option small{display:block;color:#536479;font-size:13px;margin-top:4px}
 #livePanel .match-option button{margin:7px 0 0;padding:9px;background:#f4f8fd;min-height:40px;font-size:14px}
+
+#liveNav button[data-view="match"]{position:relative}
+#liveNav .match-nav-badge{position:absolute;top:2px;left:calc(50% + 11px);min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border:1px solid white;border-radius:12px;background:#b52635;color:white;font-size:11px;font-weight:800;line-height:16px;text-align:center}
+#liveNav .match-nav-badge[hidden]{display:none}
+#livePanel .match-tabs,#livePanel .match-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#livePanel .match-tabs button{margin:0;text-align:center;background:white;border-color:#c9d8e9;min-height:48px;word-break:keep-all}
+#livePanel .match-tabs button[aria-pressed="true"],#livePanel .match-save{background:#174b95;color:white;border-color:#174b95}
+#livePanel .match-form{padding:15px;margin-top:12px;background:white;border:1px solid #dce5ef;border-radius:13px}
+#livePanel .match-form label{display:block;min-width:0;font-size:15px;font-weight:750;color:#17365d}
+#livePanel .match-form select{display:block;box-sizing:border-box;width:100%;min-height:46px;margin-top:6px;padding:9px;background:#fff;color:#17365d;border:1px solid #c7d5e5;border-radius:9px;font:inherit;font-size:16px}
+#livePanel .match-form select:disabled{background:#f0f3f6}
+#livePanel .match-form .match-notify,#livePanel .match-save,#livePanel .match-feedback{grid-column:1/-1}
+#livePanel .match-form .match-notify{display:flex;align-items:center;gap:9px;padding:8px 0;line-height:1.45}
+#livePanel .match-notify input{width:21px;height:21px;accent-color:#174b95;flex:none}
+#livePanel .match-save{margin:0;text-align:center;min-height:48px;font-weight:800}
+#livePanel .match-feedback{margin:0;color:#176341;font-size:13px}
+#livePanel .match-feedback:empty{display:none}
+#livePanel .match-summary{color:#17365d;font-size:18px;font-weight:800;margin:18px 0 8px}
+#livePanel .match-toolbar{justify-content:flex-end}
+#livePanel .match-toolbar button:disabled{opacity:.5;cursor:default}
+#livePanel .match-empty{background:#f5f7fa;border-radius:11px;padding:16px}
+#livePanel .match-note{font-size:13px;color:#526478;line-height:1.6}
+html.layout-mobile #livePanel .match-form label{font-size:calc(16 * var(--u))}
+html.layout-mobile #livePanel .match-form select{font-size:calc(17 * var(--u));min-height:calc(48 * var(--u))}
+html.layout-mobile #livePanel .match-summary{font-size:calc(20 * var(--u))}
+html.layout-mobile #livePanel .match-note{font-size:calc(14 * var(--u))}
+
 html.layout-mobile #jobTopActions button{font-size:calc(16 * var(--u));min-height:calc(49 * var(--u));padding:calc(8 * var(--u)) calc(6 * var(--u))}
 html.layout-mobile #livePanel .benefit-card summary{font-size:calc(15 * var(--u));min-height:calc(132 * var(--u))}
 html.layout-mobile #livePanel .benefit-icon{width:min(72px,calc(60 * var(--u)));height:min(72px,calc(60 * var(--u)));border-radius:calc(16 * var(--u))}
@@ -671,6 +698,7 @@ html.layout-mobile #livePanel .benefit-state{font-size:calc(11 * var(--u))}
 const b=document.getElementById("refreshRequest"),m=document.getElementById("refreshMessage");
 let idle="↻ 실시간 최신 구인글 불러오기"; let mode="recruitment", savedRecruitment=null, savedSeekers=[], epoch=0;
 const groups={"서울":"송파 강남 강동 강북 강서 관악 광진 구로 금천 노원 도봉 동대문 동작 마포 서대문 서초 성동 성북 양천 영등포 용산 은평 종로 중랑","경기":"군포 안성 수원 성남 분당 판교 의정부 안양 부천 광명 평택 동두천 안산 고양 일산 과천 구리 남양주 다산 오산 시흥 의왕 하남 용인 수지 기흥 처인 파주 이천 김포 화성 동탄 곤지암 양주 포천 여주 연천 가평 양평","인천":"계양 미추홀 남동 부평 연수 송도 청라 검단 영종 강화 옹진","부산":"해운대 사하 부산진 동래 사상 금정 연제 수영 기장 영도","대구":"달서 수성 달성","광주":"광산","대전":"유성 대덕","울산":"울주","강원":"춘천 원주 강릉 동해 태백 속초 삼척 홍천 횡성 영월 평창 정선 철원 화천 양구 인제 양양","충북":"청주 충주 제천 보은 옥천 영동 증평 진천 괴산 음성 단양","충남":"천안 공주 보령 아산 서산 논산 계룡 당진 금산 부여 서천 청양 홍성 예산 태안","전북":"전주 군산 익산 정읍 남원 김제 완주 진안 무주 장수 임실 순창 고창 부안","전남":"목포 여수 순천 나주 광양 담양 곡성 구례 고흥 보성 화순 장흥 강진 해남 영암 무안 함평 영광 장성 완도 진도 신안","경북":"포항 경주 김천 안동 구미 영주 영천 상주 문경 경산 의성 청송 영양 영덕 청도 고령 성주 칠곡 예천 봉화 울진 울릉","경남":"창원 마산 진해 진주 통영 사천 김해 밀양 거제 양산 의령 함안 창녕 남해 하동 산청 함양 거창 합천","제주":"서귀포","세종":""};
+window.kutakmonMatchDistricts=region=>Object.hasOwn(groups,region)?groups[region].split(" ").filter(Boolean):[];
 const norm=t=>String(t||"").toLowerCase().replace(/[^0-9a-z가-힣]/g,"");
 const idOf=j=>String(j["링크"]||"").match(/cafes\/\d+\/articles\/\d+/)?.[0]||"";
 function classifyAll(t){
@@ -1014,7 +1042,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
 <nav id="liveNav" aria-label="쿠택몬 주요 메뉴">
 <button type="button" data-view="home" aria-label="홈"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg></span><span class="nav-label">홈</span></button>
 <button type="button" data-view="jobs" aria-label="구인·구직 일자리 보기"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="7" width="17" height="13" rx="2.2"/><path d="M8 7V5.5A2 2 0 0 1 10 3.5h4a2 2 0 0 1 2 2V7M3.5 12.5h17M10 12.5v2h4v-2"/></svg></span><span class="nav-label">일자리</span></button>
-<button type="button" data-view="match" aria-label="매칭"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12 4-7 5 2 2-1 3 1 2-2 4 7-3 3-2 4-3 1-6-4-3-2z"/><path d="m11 7-3 4 3 2 3-3 5 4M8 16l2-2m1 4 2-2m1 4 2-2"/></svg></span><span class="nav-label">매칭</span></button>
+<button type="button" data-view="match" aria-label="매칭"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12 4-7 5 2 2-1 3 1 2-2 4 7-3 3-2 4-3 1-6-4-3-2z"/><path d="m11 7-3 4 3 2 3-3 5 4M8 16l2-2m1 4 2-2m1 4 2-2"/></svg></span><span class="nav-label">매칭</span><span id="matchNavBadge" class="match-nav-badge" hidden aria-hidden="true"></span></button>
 <button type="button" data-view="benefits" aria-label="기사혜택"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8H8a2.5 2.5 0 1 1 2.5-2.5L12 8Zm0 0h4a2.5 2.5 0 1 0-2.5-2.5L12 8Z"/></svg></span><span class="nav-label">기사혜택</span></button>
 <button type="button" data-view="account" aria-label="내 관심 지역과 앱 설정"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="8" r="3.7"/><path d="M4.5 20v-1.3c0-3.2 3.3-5.7 7.5-5.7s7.5 2.5 7.5 5.7V20"/></svg></span><span class="nav-label">내 정보</span></button>
 </nav>
@@ -1025,7 +1053,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
  const install=$("pwaInstallPanel"), installParent=install.parentElement, help=$("pwaInstallHelp"), footer=document.querySelector(".kutakmon-credit"), community=document.querySelector(".community-panel");
  const titles={home:"홈",map:"전국 지도",recruitment:"구인정보",jobseeker:"구직정보",favorite:"관심지역", "favorite-settings":"관심지역 설정",alerts:"관심지역 새 글 알림",match:"매칭",benefits:"기사혜택",write:"글 등록",account:"내 정보"};
  const validFavorite=()=>regionsGeo.some(r=>r.name===favorite);
- window.kutakmonAlertInterest=validFavorite;
+ window.kutakmonAlertInterest=()=>validFavorite()||!!matchPrefs.recruitment.region;
  let view="home", routeToken=0, history=[], counts={recruitment:null,jobseeker:null}, snapshots={recruitment:null,jobseeker:null};
  const day=n=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).format(n);
  const currentDay=()=>day(Date.now());
@@ -1099,6 +1127,131 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
   const list=document.createElement("div");list.id="alertItems";panel.append(list);renderAlertItems();
  }
 
+ // Match preferences are deliberately device-local. Only already public posts are used.
+ const MATCH_KEY="kutakmon-match-v1", MATCH_LIMIT=100;
+ const matchKinds=["recruitment","jobseeker"];
+ const matchTypes=[["all","전체 유형"],["고정기사","고정기사"],["백업기사","백업기사"],["팀·크루","팀·크루"]];
+ const matchShifts=[["all","전체 시간"],["주간","주간"],["야간","야간"]];
+ const matchDefaults=()=>({region:"",district:"",shift:"all",type:"all",notify:true,since:0});
+ function normalizeMatchPref(raw){
+  const p=matchDefaults();if(!raw||typeof raw!=="object")return p;
+  if(raw.region==="all"||regionsGeo.some(r=>r.name===raw.region))p.region=raw.region;
+  if(p.region&&p.region!=="all"&&typeof raw.district==="string"&&/^[가-힣a-zA-Z0-9 ·-]{0,30}$/.test(raw.district))p.district=raw.district.trim();
+  if(matchShifts.some(([v])=>v===raw.shift))p.shift=raw.shift;
+  if(matchTypes.some(([v])=>v===raw.type))p.type=raw.type;
+  p.notify=raw.notify!==false;
+  if(Number.isSafeInteger(raw.since)&&raw.since>0&&raw.since<=Date.now())p.since=raw.since;
+  return p;
+ }
+ let matchKind="recruitment",matchPrefs={recruitment:matchDefaults(),jobseeker:matchDefaults()},matchRead={recruitment:new Map(),jobseeker:new Map()},matchOnlyNew=false;
+ try{
+  const saved=JSON.parse(localStorage.getItem(MATCH_KEY)||"{}");
+  for(const kind of matchKinds){
+   matchPrefs[kind]=normalizeMatchPref(saved.prefs?.[kind]);
+   if(Array.isArray(saved.read?.[kind]))matchRead[kind]=new Map(saved.read[kind].filter(v=>Array.isArray(v)&&typeof v[0]==="string"&&Number.isSafeInteger(v[1])&&v[1]>Date.now()-ALERT_WINDOW).slice(-2000));
+  }
+ }catch{}
+ function persistMatch(){
+  const cutoff=Date.now()-ALERT_WINDOW;
+  for(const kind of matchKinds)matchRead[kind]=new Map([...matchRead[kind]].filter(([,t])=>t>cutoff).slice(-2000));
+  try{localStorage.setItem(MATCH_KEY,JSON.stringify({prefs:matchPrefs,read:Object.fromEntries(matchKinds.map(k=>[k,[...matchRead[k]]]))}));return true;}catch{return false;}
+ }
+ function districtMatches(value,requested){
+  const norm=s=>String(s).normalize("NFKC").trim().replace(/\s+/g,"").replace(/[시군구]$/,"");
+  const wanted=norm(requested);
+  return !!wanted&&String(value||"").split(/[·,/]/).some(part=>norm(part)===wanted);
+ }
+ function collectMatches(source,kind,prefs,now=Date.now()){
+  if(!prefs.region||!matchKinds.includes(kind))return [];
+  const rows=new Map();
+  for(const j of source[kind]||[]){
+   const id=alertIdentity(j),time=postedTime(j);
+   if(!id||!time||time>now||(!j.directBoard&&time<=now-ALERT_WINDOW)||[j["제목"],j["본문"],j["시_군_구"]].some(window.kutakmonBlockedWord))continue;
+   if(j.directBoard&&(j.kind!==kind||(kind==="recruitment"&&j.vendorApproved!==true)))continue;
+   if(!j.directBoard&&["excluded",kind==="recruitment"?"jobseeker":"recruitment"].includes(window.jobIntent(j["제목"])))continue;
+   const relevant=window.jobRegions(j).filter(([region,district])=>(prefs.region==="all"||region===prefs.region)&&(!prefs.district||districtMatches(district,prefs.district)));
+   if(!relevant.length)continue;
+   if(prefs.shift!=="all"&&j["주야간"]!==prefs.shift&&j["주야간"]!=="주/야간")continue;
+   if(prefs.type!=="all"&&j["구인유형"]!==prefs.type)continue;
+   if(!rows.has(id)||rows.get(id).time<time)rows.set(id,{id,time,job:j,regions:relevant});
+  }
+  return [...rows.values()].sort((a,b)=>b.time-a.time);
+ }
+ const matchRows=kind=>collectMatches(snapshots,kind,matchPrefs[kind]);
+ function isMatchNew(row,kind){const p=matchPrefs[kind];return p.notify&&p.since>0&&row.time>p.since&&row.time>Date.now()-ALERT_WINDOW&&!matchRead[kind].has(row.id);}
+ function updateMatchUI(){
+  const total=matchKinds.reduce((n,k)=>n+matchRows(k).filter(x=>isMatchNew(x,k)).length,0);
+  const badge=$("matchNavBadge"),button=nav.querySelector('[data-view="match"]');
+  badge.hidden=!total;badge.textContent=total>99?"99+":String(total);button.setAttribute("aria-label",total?"매칭, 새 글 "+total+"건":"매칭");
+  if(view==="match"&&$("matchResults"))renderMatchResults();
+ }
+ function renderMatchResults(){
+  const list=$("matchResults"),status=$("matchStatus"),p=matchPrefs[matchKind],rows=matchRows(matchKind),unread=rows.filter(x=>isMatchNew(x,matchKind));
+  $("matchReadAll").disabled=!unread.length;
+  $("matchToggleNew").disabled=!p.notify||!p.region;
+  $("matchToggleNew").textContent=matchOnlyNew?"전체 결과":"새 글만";
+  $("matchToggleNew").setAttribute("aria-pressed",String(matchOnlyNew));
+  status.textContent=!p.region?"희망 지역을 선택하고 조건을 저장해 주세요.":snapshots[matchKind]===null?"게시글을 조회하고 있습니다…":"조건 일치 "+rows.length+"건"+(p.notify?" · 새 글 "+unread.length+"건":"");
+  list.replaceChildren();
+  if(!p.region||snapshots[matchKind]===null)return;
+  const visible=matchOnlyNew?unread:rows;
+  if(!visible.length){const empty=document.createElement("p");empty.className="match-empty";empty.textContent=matchOnlyNew?"아직 새 매칭 글이 없습니다.":"현재 조회된 게시글 중 조건에 맞는 글이 없습니다. 조건을 변경하거나 다시 확인해 주세요.";list.append(empty);}
+  for(const item of visible.slice(0,MATCH_LIMIT)){
+   const j=item.job,a=document.createElement("a"),meta=document.createElement("span"),title=document.createElement("strong"),foot=document.createElement("small");
+   a.href=alertHref(j);a.rel="noopener";a.className="alert-card"+(isMatchNew(item,matchKind)?" unread":"");
+   meta.className="alert-meta";
+   if(isMatchNew(item,matchKind)){const mark=document.createElement("span");mark.className="alert-new";mark.textContent="NEW";meta.append(mark);}
+   const details=document.createElement("span");details.textContent=[item.regions.map(([r,d])=>r+(d&&d!=="세부지역 미상"?" "+d:"")).join(" / "),j["주야간"],j["구인유형"]].filter(Boolean).join(" · ");meta.append(details);
+   title.textContent=cleanRecruitTitle(j["제목"]);foot.textContent=[postedLabel(j),sourceCafeName(j)].filter(Boolean).join(" · ");
+   a.append(meta,title,foot);a.addEventListener("click",()=>{matchRead[matchKind].set(item.id,Date.now());persistMatch();});list.append(a);
+  }
+  if(visible.length>MATCH_LIMIT){const more=document.createElement("p");more.textContent="최신 "+MATCH_LIMIT+"건을 표시합니다. 조건을 좁혀 더 정확히 찾으세요.";list.append(more);}
+ }
+ function renderMatchPanel(){
+  const intro=document.createElement("div");intro.className="match-intro";intro.innerHTML='<h3>나에게 맞는 일자리, 필요한 인력</h3><p>희망 조건을 저장하면 공개된 게시글에서 일치하는 글을 찾아드립니다.</p>';panel.append(intro);
+  const tabs=document.createElement("div");tabs.className="match-tabs";
+  for(const [kind,label] of [["recruitment","기사 · 일자리 찾기"],["jobseeker","벤더사 · 인력 찾기"]]){
+   const b=document.createElement("button");b.type="button";b.textContent=label;b.setAttribute("aria-pressed",String(matchKind===kind));b.onclick=()=>{if(matchKind!==kind){matchKind=kind;matchOnlyNew=false;renderPanel("match");}};tabs.append(b);
+  }
+  panel.append(tabs);
+  const form=document.createElement("form");form.className="match-form";
+  const p=matchPrefs[matchKind],fields={};
+  const addSelect=(key,label,items,value)=>{const l=document.createElement("label"),s=document.createElement("select");l.textContent=label;s.name=key;for(const [v,t] of items){const o=document.createElement("option");o.value=v;o.textContent=t;s.append(o);}s.value=value;l.append(s);form.append(l);fields[key]=s;return s;};
+  const region=addSelect("region","희망 지역",[["","지역 선택"],["all","전국"],...regionsGeo.map(r=>[r.name,r.name])],p.region|| (validFavorite()?favorite:""));
+  region.required=true;
+  const district=addSelect("district","세부 지역",[["","시·군·구 전체"]],"");
+  function refreshDistricts(selected=""){
+   const known=new Set(window.kutakmonMatchDistricts(region.value));
+   for(const j of snapshots[matchKind]||[])for(const [r,d] of window.jobRegions(j))if(r===region.value)for(const part of String(d||"").split(/[·,/]/).map(v=>v.trim()))if(part&&part!=="세부지역 미상"&&/^[가-힣a-zA-Z0-9 -]{1,30}$/.test(part))known.add(part);
+   if(selected)known.add(selected);
+   district.replaceChildren(new Option("시·군·구 전체",""),...[...known].sort((a,b)=>a.localeCompare(b,"ko")).map(d=>new Option(d,d)));
+   district.disabled=!region.value||region.value==="all";district.value=district.disabled?"":selected;
+  }
+  refreshDistricts(p.district);region.onchange=()=>refreshDistricts();
+  addSelect("shift","근무시간",matchShifts,p.shift);
+  addSelect("type","근무유형",matchTypes,p.type);
+  const l=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=p.notify;l.className="match-notify";l.append(check,document.createTextNode("새 매칭 글 알림 (앱 안에서 확인)"));form.append(l);
+  const save=document.createElement("button");save.type="submit";save.className="match-save";save.textContent="조건 저장 · 매칭 보기";form.append(save);
+  const feedback=document.createElement("p");feedback.className="match-feedback";feedback.setAttribute("role","status");form.append(feedback);
+  form.onsubmit=e=>{e.preventDefault();const next=normalizeMatchPref({region:region.value,district:district.value,shift:fields.shift.value,type:fields.type.value,notify:check.checked,since:Date.now()});
+   if(!next.region)return;
+   const previous=matchPrefs[matchKind],same=["region","district","shift","type","notify"].every(k=>previous[k]===next[k]);
+   if(same&&previous.since)next.since=previous.since;
+   else matchRead[matchKind].clear();
+   matchPrefs[matchKind]=next;matchOnlyNew=false;
+   feedback.textContent=persistMatch()?"희망 조건을 저장했습니다.":"이 기기에 저장하지 못해 현재 접속 중에만 적용됩니다.";updateMatchUI();
+  };
+  panel.append(form);
+  const summary=document.createElement("p");summary.id="matchStatus";summary.className="match-summary";summary.setAttribute("role","status");panel.append(summary);
+  const toolbar=document.createElement("div");toolbar.className="alert-toolbar match-toolbar";
+  const toggle=document.createElement("button");toggle.id="matchToggleNew";toggle.type="button";toggle.onclick=()=>{matchOnlyNew=!matchOnlyNew;renderMatchResults();};
+  const read=document.createElement("button");read.id="matchReadAll";read.type="button";read.textContent="모두 읽음";read.onclick=()=>{for(const row of matchRows(matchKind))matchRead[matchKind].set(row.id,Date.now());persistMatch();updateMatchUI();};
+  toolbar.append(toggle,read);panel.append(toolbar);
+  const list=document.createElement("div");list.id="matchResults";panel.append(list);
+  const note=document.createElement("p");note.className="match-note";note.textContent="조건은 이 기기에 저장됩니다. 카페는 최근 48시간 게시글, 직접 등록은 공개 중인 글을 대상으로 합니다. 카페 제목에서 분류한 정보는 원문을 확인하세요. 사이트 접속 중 자동 조회하며, 조회 실패 시 일부 글이 누락될 수 있습니다. 휴대폰 푸시는 아직 지원하지 않습니다.";panel.append(note);
+  renderMatchResults();
+ }
+
  function updateHome(){
   for(const [mode,id] of [["recruitment","homeRecruitCount"],["jobseeker","homeSeekCount"]]){
     const arr=snapshots[mode];counts[mode]=arr===null?null:arr.filter(j=>postedTime(j)>0&&day(postedTime(j))===currentDay()).length;
@@ -1113,7 +1266,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
    const top=document.createElement("span");top.className="home-job-top";const badge=document.createElement("span");badge.className="home-job-badge";badge.textContent=j["시_도"]||"전국";top.append(badge);
    const title=document.createElement("strong");title.textContent=cleanRecruitTitle(j["제목"]);const desc=document.createElement("small");desc.textContent=postedLabel(j)||"게시 시간 미상";b.append(top,title,desc);b.onclick=()=>j.directBoard?location.assign(j["링크"]):navigate("recruitment",{region:j["시_도"]});if(j.directBoard)badge.textContent=(j["시_도"]||"전국")+" · 직접 등록";list.append(b);
   }
-  $("homeMapHint").textContent="지역을 선택하면 해당 지역의 "+(window.jobMode==="jobseeker"?"구직":"구인")+"정보가 열립니다.";updateAlertUI();
+  $("homeMapHint").textContent="지역을 선택하면 해당 지역의 "+(window.jobMode==="jobseeker"?"구직":"구인")+"정보가 열립니다.";updateAlertUI();updateMatchUI();
  }
  window.kutakmonHomeRecord=(mode,arr)=>{snapshots[mode]=arr.slice();updateHome();};
  window.kutakmonAlertRecruit=(arr)=>{const combined=[...arr,...(snapshots.recruitment||[]).filter(j=>!j.directBoard)];dedupeDisplayedJobs(combined);snapshots.recruitment=combined;updateHome();};
@@ -1148,11 +1301,6 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
   for(const item of categories){const card=document.createElement("details");card.className="benefit-card";card.dataset.category=item.name;const summary=document.createElement("summary");const icon=document.createElement("span");icon.className="benefit-icon";icon.innerHTML=item.icon;const name=document.createElement("strong");name.textContent=item.name;const state=document.createElement("span");state.className="benefit-state";state.textContent="제휴 준비 중";summary.append(icon,name,state);const info=document.createElement("p");info.textContent=item.description;card.append(summary,info);grid.append(card);}
   panel.append(grid);const note=document.createElement("p");note.className="benefit-note";note.setAttribute("role","status");note.textContent="제휴 혜택 확인 중…";const offers=document.createElement("section");offers.className="published-benefits";panel.append(note,offers);refreshBenefits(grid,note,offers,categories);
  }
- function renderMatchPreview(){
-  const intro=document.createElement("div");intro.className="match-intro";intro.innerHTML='<h3>나에게 맞는 일자리, 필요한 인력</h3><p>맞춤 매칭 기능을 준비하고 있습니다. 지금은 관심지역 알림과 구인·구직 목록을 이용할 수 있습니다.</p>';panel.append(intro);
-  const options=[{"icon":"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"5\" width=\"13\" height=\"12\" rx=\"1.5\"/><path d=\"M15 9h4l3 4v4h-7\"/><circle cx=\"6.5\" cy=\"18\" r=\"2\"/><circle cx=\"18.5\" cy=\"18\" r=\"2\"/></svg>","title":"기사 맞춤 일자리","text":"희망 근무지역 및 근무조건","button":"관심지역 새 글 알림","action":"alerts"},{"icon":"<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 21V5l8-2v18m0-12 8-2v14M2 21h20M7 8h2m-2 4h2m-2 4h2m6-4h2m-2 4h2\"/></svg>","title":"벤더사 맞춤 인력","text":"공개된 구직정보 확인","button":"구직정보 보기","action":"jobseeker"}];
-  for(const item of options){const row=document.createElement("div");row.className="match-option";const icon=document.createElement("span");icon.className="benefit-icon";icon.innerHTML=item.icon;const box=document.createElement("div");const title=document.createElement("strong");title.textContent=item.title;const copy=document.createElement("small");copy.textContent=item.text;const btn=document.createElement("button");btn.type="button";btn.textContent=item.button;btn.onclick=()=>navigate(item.action);box.append(title,copy,btn);row.append(icon,box);panel.append(row);}
- }
  function renderPanel(next){
   panel.replaceChildren();const heading=document.createElement("h2");heading.textContent=titles[next];panel.append(heading);
   const p=document.createElement("p");
@@ -1160,7 +1308,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
    const a=document.createElement("a");a.href="https://kutakmon-board.chaoswe.workers.dev/?view="+view;a.textContent=label+" ›";a.rel="noopener";if(primary)a.className="board-primary";panel.append(a);
   };
   if(next==="benefits"){renderBenefits();}
-   else if(next==="match"){renderMatchPreview();}
+   else if(next==="match"){renderMatchPanel();}
    else if(next==="alerts"){renderAlertPanel();}
   else if(next==="favorite"||next==="favorite-settings"){
    p.textContent="자주 확인할 지역을 선택하면 일자리 화면의 관심지역 버튼에서 구인·구직정보를 바로 볼 수 있습니다.";panel.append(p);
@@ -1245,7 +1393,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
  $("jobWriteOpen").onclick=()=>navigate("write");$("jobFavoriteOpen").onclick=()=>navigate("favorite");
   $("favoriteQuickEdit").onclick=()=>navigate("favorite-settings");
  $("homeAlertOpen").onclick=$("favoriteAlertOpen").onclick=()=>navigate("alerts");
- window.addEventListener("pageshow",updateAlertUI);
+ window.addEventListener("pageshow",()=>{updateAlertUI();updateMatchUI();});
  const routeRegion=e=>{const region=e.target.closest?.("[data-region]")?.dataset.region;if(!region)return;if(e.type==="keydown"&&!["Enter"," "].includes(e.key))return;e.preventDefault();e.stopPropagation();navigate("map",{region});};
  $("homeMapMount").addEventListener("click",routeRegion,true);$("homeMapMount").addEventListener("keydown",routeRegion,true);
  $("homeRefresh").onclick=()=>$("refreshRequest").click();
