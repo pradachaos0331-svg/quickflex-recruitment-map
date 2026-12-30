@@ -22,6 +22,8 @@ globalThis.fetch=async(url,options)=>{
  const outcome=outcomes.shift()??'ok';
  if(outcome==='network')throw Error('uncertain');
  if(outcome==='scope')return Response.json({errorCode:'024',errorMessage:'Scope Status Invalid : Authentication failed.'},{status:401});
+ if(outcome==='blocked')return Response.json({errorCode:'999'},{status:403});
+ if(outcome==='spam')return Response.json({errorCode:'AP005'},{status:403});
  if(outcome==='unknown')return Response.json({message:{status:200,result:{articleId:'bad'}}});
  return Response.json({message:{status:200,result:{articleId:123456}}});
 };
@@ -71,6 +73,8 @@ r=await call(form({confirm:true,cafes:['택배종사자모임'],agreement:false}
 outcomes=['scope','scope'];r=await call(form({confirm:true}));assert.deepEqual(r.data.results.map(x=>[x.status,x.errorCode]),[['failed','024'],['failed','024']]);assert.ok(r.data.results.every(x=>x.articleUrl===null));check('scope failure distinct from success, no link');
 outcomes=['ok','network'];r=await call(form({confirm:true}));assert.deepEqual(r.data.results.map(x=>x.status),['success','unknown']);assert.equal(requests.length,3);check('partial and uncertain results, no automatic retry');
 outcomes=['unknown'];r=await call(form({confirm:true,cafes:['쿠택몬']}));assert.equal(r.data.results[0].status,'unknown');assert.equal(r.data.results[0].articleUrl,null);check('malformed article id no false success');
+outcomes=['ok','blocked'];r=await call(form({confirm:true}));assert.deepEqual(r.data.results.map(x=>[x.status,x.errorCode]),[['success',null],['unknown','999']]);assert.equal(requests.length,3);check('403/999 is uncertain, never auto-retry successful or blocked destination');
+outcomes=['spam'];r=await call(form({confirm:true,cafes:['택배종사자모임']}));assert.equal(r.data.results[0].status,'unknown');assert.equal(r.data.results[0].errorCode,'AP005');assert.equal(requests.length,2);check('spam hold is uncertain and not retried');
 const sessionReq=new Request(HOST+'/api/naver/session',{headers:{Cookie:'__Host-recruit_session='+sid}});
 let res=await onRequestGet({request:sessionReq,env,params:{action:'session'}});assert.deepEqual(await res.json(),{authenticated:true,publishingEnabled:true});check('session reports actual publishing flag');
 for(const query of ['','?reauth=1']){
