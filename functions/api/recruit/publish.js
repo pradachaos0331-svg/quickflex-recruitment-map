@@ -52,10 +52,12 @@ export async function onRequestPost({request,env}){
  for(const cafe of cafes){
  try{
  const content=contentHtml(cafeBody(cafe,body),cafeFooter(cafe,kutak),files);
- // Text-only requests use a single URL-encoding pass; multipart uses encoded text fields and repeated image fields.
+ // NAVER cafe legacy API expects UTF-8 percent-encoded text inside the outer form encoding.
+ // The URLSearchParams wrapper encodes percent signs a second time (ASCII-safe for MS949).
+ // Multipart preserves the encoded text fields as-is, with repeated image fields.
  const data=files.length?new FormData():new URLSearchParams();
- data.append("subject",files.length?encodeURIComponent(title):title);
- data.append("content",files.length?encodeURIComponent(content):content);
+ data.append("subject",encodeURIComponent(title));
+ data.append("content",encodeURIComponent(content));
  for(const file of files)data.append("image",file,file.name);
  const res=await fetch("https://openapi.naver.com/v1/cafe/"+targets[cafe]+"/articles",{method:"POST",headers:authHeaders,body:data,redirect:"error"});
  const out=await res.json();const article=out.message?.result;const articleId=String(article?.articleId??"");const ok=res.ok&&String(out.message?.status)==="200"&&/^[1-9][0-9]*$/.test(articleId);
