@@ -1,6 +1,12 @@
 import {HOST,configured,loadSession,verifiedSession,sessionError,sameSession} from "../../_lib/naver-session.js";
 const targets={"쿠택몬":"31353120/menu/11","택배종사자모임":"19801846/menu/125"};
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
+// The documented Cafe error envelope uses message.error.msg (not only .message).
+// Keep error detail for the requesting member only; never expose an entire response or secret token.
+function providerMessage(out,token){
+ const value=[out.errorMessage,out.message?.error?.msg,out.message?.error?.message,out.message?.message,out.error?.msg,out.error?.message,out.msg].find(v=>typeof v==="string"&&v.trim());
+ return value?value.split(token).join("[redacted]").replace(/Bearer\s+\S+/gi,"[redacted]").replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,300):"";
+}
 const escapeHtml=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fields=[["region","모집지역"],["count","모집인원"],["qualifications","자격요건"],["contact_phone","상담전화"],["rest","휴무일수"],["assignment","고정/백업"],["shift","주간,야간"],["company_name","회사명"],["representative","대표자명"],["business_address","사업장 주소"]];
 const rules=["당사는 CLS의 1차 벤더사이며 구직자에게 소개비,알선비등 선불금 명목의 금전요구를 하지않으며, 해당사항 피해자 발생시 업체명 공개에 동의 합니다.","당사는 허위과장광고를 하지않으며 구직자의 차량구입은 관여하지 않습니다.","당사는 당사와 합의되지 않은 기사의 일방적 업무거부 (노쇼)등 외에는 용차비를 청구하지 않습니다.","당사는 용차비 청구시 해당내역을 기사에게 투명히 공개하며 지급단가 외의 추가금액만 청구 합니다.","당사는 계약시 지정된 수수료 지급일을 반드시 준수합니다.","당사는 계약사항 위반시 불필요한 위약금은 청구 하지 않으며 노쇼,선동,무고등으로 인한 합의되지 아니한 당사의 피해는 민.형사상의 조치에 따라 미지급 대금을 차감할수있으니 성실한 근무를 요청 합니다.","당사는 고용노동부의 직업안정법을 준수합니다."];
@@ -48,11 +54,14 @@ export async function onRequestPost({request,env}){
  data.append("content",encodeURIComponent(content));
  for(const file of files)data.append("image",file,file.name);
  const res=await fetch("https://openapi.naver.com/v1/cafe/"+targets[cafe]+"/articles",{method:"POST",headers:authHeaders,body:data,redirect:"error"});
- const out=await res.json();const article=out.message?.result;const articleId=String(article?.articleId??"");const ok=res.ok&&String(out.message?.status)==="200"&&/^[1-9][0-9]*$/.test(articleId);
+ // A non-JSON provider response does not prove that no post was created.
+ let out;try{out=await res.json();}catch{results.push({cafe,status:"unknown",http:res.status,articleId:null,articleUrl:null,errorCode:null,errorMessage:"네이버 응답 형식을 확인할 수 없습니다."});continue;}
+ if(!out||typeof out!=="object"||Array.isArray(out)){results.push({cafe,status:"unknown",http:res.status,articleId:null,articleUrl:null,errorCode:null,errorMessage:"네이버 응답 형식을 확인할 수 없습니다."});continue;}
+ const article=out.message?.result;const articleId=String(article?.articleId??"");const ok=res.ok&&String(out.message?.status)==="200"&&/^[1-9][0-9]*$/.test(articleId);
  const errorCode=ok?null:String(out.errorCode||out.message?.error?.code||out.message?.status||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,80);
  // An unspecified 999 or spam-hold AP005 may not establish that nothing was created; never retry automatically.
  const uncertain=!ok&&(res.status>=500||res.ok||errorCode==="999"||errorCode==="AP005");
- results.push({cafe,status:ok?"success":uncertain?"unknown":"failed",http:res.status,articleId:ok?articleId:null,articleUrl:ok?"https://m.cafe.naver.com/ca-fe/web/cafes/"+targets[cafe].split("/")[0]+"/articles/"+articleId:null,errorCode,errorMessage:ok?null:String(out.errorMessage||out.message?.error?.message||out.message?.message||"").replace(/Bearer\s+\S+/gi,"[redacted]").split(token).join("[redacted]").slice(0,300)});
+ results.push({cafe,status:ok?"success":uncertain?"unknown":"failed",http:res.status,articleId:ok?articleId:null,articleUrl:ok?"https://m.cafe.naver.com/ca-fe/web/cafes/"+targets[cafe].split("/")[0]+"/articles/"+articleId:null,errorCode,errorMessage:ok?null:providerMessage(out,token)});
  }catch{results.push({cafe,status:"unknown"});}
  }
  return json({results});
