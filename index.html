@@ -695,10 +695,12 @@ html.layout-mobile select:not([multiple]):not([size]){background-size:min(36px,c
 #homeScreen .home-brand-title h1{flex:0 0 auto;white-space:nowrap}
 #homeScreen .home-brand #homeInstallMount{flex:0 0 auto;margin:0!important}
 #homeScreen .home-brand #homeInstallMount #pwaInstallButton{min-height:40px!important;padding:6px 8px!important;font-size:13px!important;white-space:nowrap}
-html.layout-mobile #homeScreen .home-brand-title{gap:5px}
-html.layout-mobile #homeScreen .home-brand-title h1{font-size:clamp(26px,7.2vw,32px)}
-html.layout-mobile #homeScreen .home-brand #homeInstallMount #pwaInstallButton{min-height:40px!important;padding:5px 7px!important;font-size:12px!important}
-html.layout-mobile #homeScreen .home-coupick{flex:0 0 clamp(110px,39%,162px);max-width:42%}
+/* Scale the header with the same mobile unit in installed PWA and mobile web, including wide Android app viewports. */
+html.layout-mobile #homeScreen .home-brand-title{gap:calc(5 * var(--u))}
+html.layout-mobile #homeScreen .home-brand-title h1{font-size:calc(32 * var(--u));line-height:1.15}
+html.layout-mobile #homeScreen .home-brand #homeInstallMount #pwaInstallButton{min-height:calc(40 * var(--u))!important;padding:calc(6 * var(--u)) calc(8 * var(--u))!important;font-size:calc(13 * var(--u))!important}
+html.layout-mobile #homeScreen .home-coupick{flex:0 0 35%;max-width:35%;min-width:0}
+@media(max-width:365px){html.layout-mobile #homeScreen .home-brand-title h1{font-size:28px}html.layout-mobile #homeScreen .home-brand #homeInstallMount #pwaInstallButton{font-size:12px!important;padding:5px 6px!important}}
 
 #liveNav button{touch-action:manipulation;cursor:pointer}
 #liveNav button>*{pointer-events:none}
