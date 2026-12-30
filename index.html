@@ -354,6 +354,7 @@ body .home-map-controls button[data-job-mode="jobseeker"][aria-pressed="true"]{b
 #livePanel h2{margin:0 0 12px;font-size:22px;color:#18344e}
 #livePanel p{font-size:15px;color:#475569;line-height:1.6}
 #livePanel a,#livePanel button{display:block;width:100%;box-sizing:border-box;padding:13px 12px;margin:9px 0;border:1px solid #ccdbea;border-radius:10px;text-align:left;text-decoration:none;color:#174b95;background:#f4f8fd;font:inherit;font-size:15px;font-weight:750;cursor:pointer}
+#livePanel a.board-primary{background:#174b95;border-color:#174b95;color:white;text-align:center;font-weight:800}
 #livePanel button:focus-visible,#livePanel a:focus-visible{outline:2px solid #174b95}
 #homeModeStatus{font-size:13px;color:#536579;margin:0 0 8px;line-height:1.4}
 #homeInstallMount{display:flex;align-items:center;gap:8px}
@@ -935,11 +936,21 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
  function renderPanel(next){
   panel.replaceChildren();const heading=document.createElement("h2");heading.textContent=titles[next];panel.append(heading);
   const p=document.createElement("p");
+  const boardLink=(label,view,primary=false)=>{
+   const a=document.createElement("a");a.href="https://kutakmon-board.chaoswe.workers.dev/?view="+view;a.textContent=label+" ›";a.rel="noopener";if(primary)a.className="board-primary";panel.append(a);
+  };
   if(next==="write"){
-   p.textContent="현재는 기존 네이버 카페의 구인·구직 게시판에서 글을 등록할 수 있습니다. 쿠택몬 직접 등록은 준비 중입니다.";panel.append(p);
+   p.textContent="쿠택몬에 직접 구인·구직글을 등록하거나 기존 네이버 카페를 이용할 수 있습니다.";panel.append(p);
+   boardLink("쿠택몬 직접 글 등록","write",true);
+   boardLink("직접 등록 구인정보","recruitment");
+   boardLink("직접 등록 구직정보","jobseeker");
+   const cafeHeading=document.createElement("p");cafeHeading.textContent="기존 네이버 카페 게시판";panel.append(cafeHeading);
    const entries=[["택배종사자모임 구인 게시판 열기","https://m.cafe.naver.com/ca-fe/web/cafes/19801846/menus/125"],["전국택배 구인구직 구인 게시판 열기","https://m.cafe.naver.com/ca-fe/web/cafes/30550937/menus/11"],["택배종사자모임 구직 게시판 열기","https://m.cafe.naver.com/ca-fe/web/cafes/19801846/menus/201"]];
    for(const [label,href] of entries){const a=document.createElement("a");a.href=href;a.textContent=label+" ›";a.rel="noopener";panel.append(a);}
   }else{
+   boardLink("Google 간편가입 · 내 정보 · 관리자","account",true);
+   boardLink("직접 등록 구인정보","recruitment");
+   boardLink("직접 등록 구직정보","jobseeker");
    p.textContent="이 기기에 저장된 관심 지역: "+(favorite||"미설정");panel.append(p);
    const btn=(label,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=fn;panel.append(b);};
    btn("관심 지역 보기",()=>favorite?navigate("map",{region:favorite}):navigate("map"));
