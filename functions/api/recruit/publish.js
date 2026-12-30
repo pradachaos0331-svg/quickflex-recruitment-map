@@ -1,6 +1,5 @@
-const HOST="https://recruit-posting-test.pages.dev";
+import {HOST,configured,loadSession,verifiedSession,sessionError,sameSession} from "../../_lib/naver-session.js";
 const targets={"쿠택몬":"31353120/menu/11","택배종사자모임":"19801846/menu/125"};
-const enc=new TextEncoder();
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"}});
 const escapeHtml=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fields=[["region","모집지역"],["count","모집인원"],["qualifications","자격요건"],["contact_phone","상담전화"],["rest","휴무일수"],["assignment","고정/백업"],["shift","주간,야간"],["company_name","회사명"],["representative","대표자명"],["business_address","사업장 주소"]];
@@ -21,31 +20,20 @@ const bodyText=(body,footer)=>[adBody(body),footer].filter(Boolean).join('\n\n')
 function contentHtml(body,footer,files){const esc=t=>escapeHtml(t).replace(/\r?\n/g,'<br>');const footerHtml=footer===taxFooter?taxLinks.map(([name,url])=>esc(name)+' : <a href="'+escapeHtml(url)+'">'+escapeHtml(url)+'</a>').join('<br>')+'<br><br>'+esc(taxKeywords):footer?esc(footer):'';return [esc(adBody(body)),files.map((_,i)=>'<img src="#'+i+'" />').join('<br>'),footerHtml].filter(Boolean).join('<br><br>');}
 export async function onRequestPost({request,env}){
  if(new URL(request.url).origin!==HOST||request.headers.get("Origin")!==HOST)return json({error:"forbidden"},403);
- if(!env.AUTH_DB||!env.SESSION_ENCRYPTION_KEY)return json({error:"configuration"},503);
+ if(!configured(env))return json({error:"configuration"},503);
  try{
- const sid=request.headers.get("Cookie")?.match(/(?:^|;\s*)__Host-recruit_session=([a-f0-9]{64})(?:;|$)/)?.[1];
- if(!sid)return json({error:"login required"},401);
- const id=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode(sid))),x=>x.toString(16).padStart(2,"0")).join("");
- const row=await env.AUTH_DB.prepare("SELECT encrypted_token FROM auth_sessions WHERE session_hash=? AND expires_at>?").bind(id,Date.now()).first();
- if(!row)return json({error:"login required"},401);
+ const session=await loadSession(request,env);if(!session)return json({error:"login required"},401);
+ if(!sameSession(request,session,true))return json({error:"session_changed"},409);
  const size=Number(request.headers.get("Content-Length"));if(size>21*1024*1024)return json({error:"too large"},413);
  const f=await request.formData(),title=String(f.get("title")||"").trim(),body=String(f.get("body")||"").trim(),cafes=[...new Set(f.getAll("cafe"))],files=f.getAll("image");
  if(!title||title.length>100||body.length>30000||(!body&&!files.length)||!cafes.length||cafes.some(c=>!Object.hasOwn(targets,c))||files.length>10||files.some(x=>!(x instanceof File)||!["image/jpeg","image/png","image/gif"].includes(x.type)||!x.size||x.size>5*1024*1024)||files.reduce((a,x)=>a+x.size,0)>20*1024*1024)return json({error:"invalid input"},400);
  const kutak=cafes.includes("쿠택몬")?formatKutak(f):null;
  if(cafes.includes("쿠택몬")&&!kutak)return json({error:"쿠택몬 필수 정보 및 준수사항 동의 필요"},400);
 
- const bytes=Uint8Array.from(atob(row.encrypted_token),c=>c.charCodeAt(0));
- const key=await crypto.subtle.importKey("raw",await crypto.subtle.digest("SHA-256",enc.encode(env.SESSION_ENCRYPTION_KEY)),{name:"AES-GCM"},false,["decrypt"]);
- const token=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes.slice(0,12),additionalData:enc.encode(id)},key,bytes.slice(12)));
- // Validate the current access token without attempting a cafe write.
+ const verified=await verifiedSession(request,env,session);
+ if(verified.status!=="ok"){const e=sessionError(verified);return json({error:e.error},e.status);}
+ const token=verified.access;
  const authHeaders={Authorization:"Bearer "+token};
- try{
- const profile=await fetch("https://openapi.naver.com/v1/nid/me",{headers:authHeaders,redirect:"error"});
- if(profile.status===401||profile.status===403)return json({error:"naver_token_rejected"},401);
- if(!profile.ok)return json({error:"naver_profile_unavailable"},503);
- const member=await profile.json();
- if(member.resultcode!=="00"||!member.response?.id)return json({error:"naver_token_rejected"},401);
- }catch{return json({error:"naver_profile_unavailable"},503);}
  const publishingEnabled=env.RECRUIT_PUBLISH_ENABLED==="true";
  if(!publishingEnabled||f.get("confirm")!=="yes")return json({mode:"validation-only",cafes,images:files.length,valid:true,naverProfileVerified:true,cafeWriteVerified:false,publishingEnabled,previews:cafes.map(cafe=>({cafe,body:bodyText(cafeBody(cafe,body),cafeFooter(cafe,kutak))}))});
  const results=[];

@@ -6,9 +6,9 @@ const enc=new TextEncoder();
 const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(sid))),x=>x.toString(16).padStart(2,'0')).join('');
 const key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',enc.encode(secret)),{name:'AES-GCM'},false,['encrypt']);
 const iv=crypto.getRandomValues(new Uint8Array(12));const encrypted=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(hash)},key,enc.encode(token)));
-const row={encrypted_token:btoa(String.fromCharCode(...iv,...encrypted))};
+const row={encrypted_token:btoa(String.fromCharCode(...iv,...encrypted)),expires_at:Date.now()+3600000};
 let dbRow=row;
-const env={AUTH_DB:{prepare:()=>({bind:()=>({first:async()=>dbRow})})},SESSION_ENCRYPTION_KEY:secret,RECRUIT_PUBLISH_ENABLED:'true',NAVER_CLIENT_ID:'fake-client',NAVER_CLIENT_SECRET:'fake-client-secret'};
+const env={AUTH_DB:{prepare:()=>({bind:()=>({first:async()=>dbRow,run:async()=>({meta:{changes:1}})})})},SESSION_ENCRYPTION_KEY:secret,RECRUIT_PUBLISH_ENABLED:'true',NAVER_CLIENT_ID:'fake-client',NAVER_CLIENT_SECRET:'fake-client-secret'};
 let requests=[], profileMode='ok',outcomes=[];
 globalThis.fetch=async(url,options)=>{
  requests.push({url,options});
@@ -76,7 +76,7 @@ outcomes=['unknown'];r=await call(form({confirm:true,cafes:['쿠택몬']}));asse
 outcomes=['ok','blocked'];r=await call(form({confirm:true}));assert.deepEqual(r.data.results.map(x=>[x.status,x.errorCode]),[['success',null],['unknown','999']]);assert.equal(requests.length,3);check('403/999 is uncertain, never auto-retry successful or blocked destination');
 outcomes=['spam'];r=await call(form({confirm:true,cafes:['택배종사자모임']}));assert.equal(r.data.results[0].status,'unknown');assert.equal(r.data.results[0].errorCode,'AP005');assert.equal(requests.length,2);check('spam hold is uncertain and not retried');
 const sessionReq=new Request(HOST+'/api/naver/session',{headers:{Cookie:'__Host-recruit_session='+sid}});
-let res=await onRequestGet({request:sessionReq,env,params:{action:'session'}});assert.deepEqual(await res.json(),{authenticated:true,publishingEnabled:true});check('session reports actual publishing flag');
+let res=await onRequestGet({request:sessionReq,env,params:{action:'session'}});const state=await res.json();assert.equal(state.authenticated,true);assert.equal(state.publishingEnabled,true);assert.equal(state.remembered,false);assert.match(state.sessionTag,/^[a-f0-9]{64}$/);assert.equal(state.expiresAt,row.expires_at);check('session reports actual publishing flag');
 for(const query of ['','?reauth=1']){
  res=await onRequestGet({request:new Request(HOST+'/api/naver/login'+query),env,params:{action:'login'}});
  const u=new URL(res.headers.get('Location'));assert.equal(u.searchParams.get('redirect_uri'),HOST+'/api/naver/callback');
