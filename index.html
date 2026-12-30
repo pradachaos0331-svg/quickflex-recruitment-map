@@ -600,9 +600,10 @@ function classifyAll(t){
 }
 function classify(t){return classifyAll(t)[0]||null;}
 window.jobRegions=function(j){const hits=classifyAll(j["제목"]);return hits.length?hits:[[j["시_도"]||"기타/전국",j["시_군_구"]||"세부지역 미상"]];};
+window.kutakmonBlockedWord=value=>String(value??"").normalize("NFKC").replace(/[^\p{L}\p{N}]/gu,"").includes("용차");
 window.jobIntent=function jobIntent(title){
  const c=String(title||"").normalize("NFKC").toLowerCase().replace(/[^0-9a-z가-힣]/g,"");
- if(/공지사항|필독|라우트.*교환|라우트양도|노선교환|루트교환|구역교환|차량매매|차량판매|차량구매/.test(c))return "excluded";
+ if(window.kutakmonBlockedWord(title)||/공지사항|필독|라우트.*교환|라우트양도|노선교환|루트교환|구역교환|차량매매|차량판매|차량구매/.test(c))return "excluded";
  if(/구직|일자리(?:를)?(?:구|찾)|(?:자리|일감|일할곳|근무할곳)(?:를)?(?:구합니다|구해요|찾습니다|찾아요)|(?:일하고|근무하고|배송하고)싶|(?:기사|배송)일구합니다/.test(c))return "jobseeker";
  if(/모집|채용|구인|모십|(?:기사님|기사|팀원|크루|인원)(?:을|를)?(?:구합니다|구해요|찾습니다)|충원/.test(c))return "recruitment";
  return "unknown";
@@ -612,6 +613,7 @@ function convert(a,cafeId=mode==="jobseeker"?"19801846":"31353120",viewMode=mode
  cafeId=String(a.cafe_id||match?.[1]||cafeId);
  const articleId=String(a.article_id||match?.[2]||a.id);
  const t=String(a.title||"").trim(),c=norm(t);
+ if([t,a.body,a.content,a["본문"]].some(window.kutakmonBlockedWord))return null;
  if(!/^\d+$/.test(articleId)||/공지|필독|라우트.*교환|라우트양도|노선교환|루트교환|구역교환|차량매매|차량판매|차량구매/.test(c))return null;
  const intent=window.jobIntent(t);
  if(intent==="excluded"||(viewMode==="jobseeker"?intent==="recruitment":intent==="jobseeker"||(cafeId==="19801846"&&intent!=="recruitment")))return null;
@@ -700,7 +702,7 @@ function dedupeDisplayedJobs(list=jobs){
  const field=v=>{const k=norm(v);return /^(미상|세부지역미상|근무시간미상|기타전국|전체|기타|일반구인|일반구직|작성자미상)?$/.test(k)?"":k;};
  const link=j=>String(j["링크"]||"").match(/cafes\/\d+\/articles\/\d+/)?.[0]||String(j["링크"]||"");
  const fields=["시_도","시_군_구","주야간","구인유형","회사명","연락처","라우트"];
- const sorted=list.filter(j=>{const t=postedTime(j);return t>cutoff;}).sort((a,b)=>postedTime(b)-postedTime(a));
+ const sorted=list.filter(j=>{const t=postedTime(j);return t>cutoff&&![j["제목"],j["본문"],j["시_군_구"]].some(window.kutakmonBlockedWord);}).sort((a,b)=>postedTime(b)-postedTime(a));
  const groups=new Map(),links=new Set(),kept=[];
  for(const j of sorted){
   const l=link(j);if(l&&links.has(l))continue;if(l)links.add(l);
