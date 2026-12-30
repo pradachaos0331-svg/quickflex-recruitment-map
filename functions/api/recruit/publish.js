@@ -61,7 +61,10 @@ export async function onRequestPost({request,env}){
  for(const file of files)data.append("image",file,file.name);
  const res=await fetch("https://openapi.naver.com/v1/cafe/"+targets[cafe]+"/articles",{method:"POST",headers:authHeaders,body:data,redirect:"error"});
  const out=await res.json();const article=out.message?.result;const articleId=String(article?.articleId??"");const ok=res.ok&&String(out.message?.status)==="200"&&/^[1-9][0-9]*$/.test(articleId);
- results.push({cafe,status:ok?"success":res.status>=500||res.ok?"unknown":"failed",http:res.status,articleId:ok?articleId:null,articleUrl:ok?"https://m.cafe.naver.com/ca-fe/web/cafes/"+targets[cafe].split("/")[0]+"/articles/"+articleId:null,errorCode:ok?null:String(out.errorCode||out.message?.error?.code||out.message?.status||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,80),errorMessage:ok?null:String(out.errorMessage||out.message?.error?.message||out.message?.message||"").replace(/Bearer\s+\S+/gi,"[redacted]").split(token).join("[redacted]").slice(0,300)});
+ const errorCode=ok?null:String(out.errorCode||out.message?.error?.code||out.message?.status||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,80);
+ // An unspecified 999 or spam-hold AP005 may not establish that nothing was created; never retry automatically.
+ const uncertain=!ok&&(res.status>=500||res.ok||errorCode==="999"||errorCode==="AP005");
+ results.push({cafe,status:ok?"success":uncertain?"unknown":"failed",http:res.status,articleId:ok?articleId:null,articleUrl:ok?"https://m.cafe.naver.com/ca-fe/web/cafes/"+targets[cafe].split("/")[0]+"/articles/"+articleId:null,errorCode,errorMessage:ok?null:String(out.errorMessage||out.message?.error?.message||out.message?.message||"").replace(/Bearer\s+\S+/gi,"[redacted]").split(token).join("[redacted]").slice(0,300)});
  }catch{results.push({cafe,status:"unknown"});}
  }
  return json({results});
