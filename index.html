@@ -785,6 +785,36 @@ a[data-kutakmon-href]:focus-visible{outline:2px solid #2563a7;outline-offset:3px
  });
 })();
 </script>
+
+<style id="register-hub-style">
+#liveNav button[data-view="register"] .nav-icon{color:white;background:#174b95;border-radius:11px;width:36px;height:36px}
+#liveNav button[data-view="register"].selected .nav-icon{background:#103967;box-shadow:0 0 0 3px #dce8f8}
+#liveNav button[data-view="register"]{color:#174b95;font-weight:800}
+#liveNav .nav-label{max-width:100%;white-space:nowrap}
+html.layout-mobile #liveNav button{font-size:clamp(11px,3.1vw,20px)}
+html.layout-mobile #liveNav button[data-view="register"] .nav-icon{width:calc(36 * var(--u));height:calc(36 * var(--u))}
+@media(max-width:360px){#liveNav button{font-size:11px}html.layout-mobile #liveNav button{font-size:11px}}
+#livePanel .register-hero{border-radius:15px;padding:18px 16px;background:linear-gradient(125deg,#153e63,#1b5487);color:white;margin-bottom:18px}
+#livePanel .register-hero strong{display:block;font-size:24px;line-height:1.3}
+#livePanel .register-hero p{color:#e0edf9;margin:6px 0 0;font-size:14px}
+#livePanel .register-section{margin:18px 0}
+#livePanel .register-section h3{font-size:19px;color:#18344e;margin:0 0 9px}
+#livePanel .register-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#livePanel .register-grid .register-card{margin:0;min-width:0;min-height:110px;padding:13px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:5px;text-decoration:none;border:1px solid #d7e3ed;background:white;color:#174b95;border-radius:12px;box-sizing:border-box;text-align:left;line-height:1.35}
+#livePanel .register-grid .register-card svg{width:28px;height:28px;flex:none}
+#livePanel .register-card strong{font-size:16px;word-break:keep-all;overflow-wrap:anywhere}
+#livePanel .register-card small{font-size:12px;color:#526478;font-weight:500;overflow-wrap:anywhere;word-break:keep-all}
+#livePanel .register-section.vendor .register-card{color:#176341}
+#livePanel .register-card:focus-visible{outline:2px solid #174b95;outline-offset:2px}
+#livePanel .register-card[aria-disabled="true"]{background:#f2f5f7;color:#546578;cursor:default}
+html.layout-mobile #livePanel .register-hero strong{font-size:calc(24 * var(--u))}
+html.layout-mobile #livePanel .register-hero p{font-size:calc(14 * var(--u))}
+html.layout-mobile #livePanel .register-section h3{font-size:calc(19 * var(--u))}
+html.layout-mobile #livePanel .register-grid .register-card{min-height:calc(112 * var(--u));padding:calc(12 * var(--u))}
+html.layout-mobile #livePanel .register-card strong{font-size:calc(16 * var(--u))}
+html.layout-mobile #livePanel .register-card small{font-size:calc(12 * var(--u))}
+html.layout-mobile #livePanel .register-grid .register-card svg{width:calc(29 * var(--u));height:calc(29 * var(--u))}
+</style>
 </head>
 <body>
 <section id="localCopyNotice"><h1>쿠택몬 공식 사이트</h1><p>저장된 파일에서는 서비스를 이용할 수 없습니다.</p><a href="https://cupick-c78.pages.dev/">공식 사이트 열기</a></section>
@@ -1185,6 +1215,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
 <button type="button" data-view="home" aria-label="홈"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="m3.5 10 8.5-7 8.5 7v10.5h-6v-7h-5v7h-6z"/></svg></span><span class="nav-label">홈</span></button>
 <button type="button" data-view="jobs" aria-label="구인·구직 일자리 보기"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="7" width="17" height="13" rx="2.2"/><path d="M8 7V5.5A2 2 0 0 1 10 3.5h4a2 2 0 0 1 2 2V7M3.5 12.5h17M10 12.5v2h4v-2"/></svg></span><span class="nav-label">일자리</span></button>
 <button type="button" data-view="match" aria-label="매칭"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 12 4-7 5 2 2-1 3 1 2-2 4 7-3 3-2 4-3 1-6-4-3-2z"/><path d="m11 7-3 4 3 2 3-3 5 4M8 16l2-2m1 4 2-2m1 4 2-2"/></svg></span><span class="nav-label">매칭</span><span id="matchNavBadge" class="match-nav-badge" hidden aria-hidden="true"></span></button>
+<button type="button" data-view="register" aria-label="등록·지원"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7v10M7 12h10"/></svg></span><span class="nav-label">등록·지원</span></button>
 <button type="button" data-view="benefits" aria-label="기사혜택"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8H8a2.5 2.5 0 1 1 2.5-2.5L12 8Zm0 0h4a2.5 2.5 0 1 0-2.5-2.5L12 8Z"/></svg></span><span class="nav-label">기사혜택</span></button>
 <button type="button" data-view="account" aria-label="내 관심 지역과 앱 설정"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="8" r="3.7"/><path d="M4.5 20v-1.3c0-3.2 3.3-5.7 7.5-5.7s7.5 2.5 7.5 5.7V20"/></svg></span><span class="nav-label">내 정보</span></button>
 </nav>
@@ -1193,7 +1224,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
 (()=>{
  const $=id=>document.getElementById(id), home=$("homeScreen"), container=document.querySelector(".container"), mapBox=document.querySelector(".map-box"), partner=document.querySelector(".partner-strip"), hero=document.querySelector(".dashboard-hero"), refresh=$("refreshPanel"), nav=$("liveNav"), panel=$("livePanel"), water=document.querySelector(".kutakmon-watermark"), map=$("koreaMap");
  const install=$("pwaInstallPanel"), installParent=install.parentElement, help=$("pwaInstallHelp"), footer=document.querySelector(".kutakmon-credit"), community=document.querySelector(".community-panel");
- const titles={home:"홈",map:"전국 지도",recruitment:"구인정보",jobseeker:"구직정보",favorite:"관심지역", "favorite-settings":"관심지역 설정",alerts:"관심지역 새 글 알림",match:"매칭",benefits:"기사혜택",write:"글 등록",account:"내 정보"};
+ const titles={home:"홈",map:"전국 지도",recruitment:"구인정보",jobseeker:"구직정보",favorite:"관심지역", "favorite-settings":"관심지역 설정",alerts:"관심지역 새 글 알림",match:"매칭",register:"등록·지원",benefits:"기사혜택",write:"글 등록",account:"내 정보"};
  const validFavorite=()=>regionsGeo.some(r=>r.name===favorite);
  window.kutakmonAlertInterest=()=>validFavorite()||!!matchPrefs.recruitment.region;
  let view="home", routeToken=0, history=[], counts={recruitment:null,jobseeker:null}, snapshots={recruitment:null,jobseeker:null};
@@ -1445,13 +1476,34 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
   for(const item of categories){const card=document.createElement("details");card.className="benefit-card";card.dataset.category=item.name;const summary=document.createElement("summary");const icon=document.createElement("span");icon.className="benefit-icon";icon.innerHTML=item.icon;const name=document.createElement("strong");name.textContent=item.name;const state=document.createElement("span");state.className="benefit-state";state.textContent="제휴 준비 중";summary.append(icon,name,state);const info=document.createElement("p");info.textContent=item.description;card.append(summary,info);grid.append(card);}
   panel.append(grid);const note=document.createElement("p");note.className="benefit-note";note.setAttribute("role","status");note.textContent="제휴 혜택 확인 중…";const offers=document.createElement("section");offers.className="published-benefits";panel.append(note,offers);refreshBenefits(grid,note,offers,categories);
  }
+ function renderRegister(){
+  const hero=document.createElement("div");hero.className="register-hero";hero.innerHTML="<strong>등록·지원</strong><p>구인 등록부터 입사지원, 채용관리까지</p>";panel.append(hero);
+  const boardOrigin="https://kutakmon-board.chaoswe.workers.dev";
+  const icons={write:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8M14 3v6h6M8 15h8M12 11v8"/>',apply:'<rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M8 14l3 3 5-5"/>',profile:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M5.5 16c0-4 7-4 7 0M15 9h3M15 13h3"/>',list:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 9h6M9 13h6M9 17h6"/>',files:'<path d="M8 3h10l3 3v12H8zM5 7H3v14h14v-2M12 8h5M12 12h5"/>',people:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/>',manage:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l2 2 5-5M8 15h8M8 18h5"/>'};
+  const groups=[
+   ["기사 회원","driver",[
+    ["구직글 등록","일자리 구하기","write-jobseeker","write"],
+    ["간편 입사지원","희망 업체에 지원","apply","apply"],
+    ["구직 프로필","희망 근무조건 설정","profile","profile"],
+    ["내 지원 내역","지원 및 채용 현황","applications","list"]]],
+   ["벤더사 회원","vendor",[
+    ["구인글 등록","쿠택몬 직접 등록","write-recruitment","write"],
+    ["통합글 등록","네이버 카페 연동 검증 중",null,"files"],
+    ["채용 제안","구직 기사 찾기","proposals","people"],
+    ["채용관리","지원자·면접·채용 관리","hiring","manage"]]]];
+  for(const [label,role,items] of groups){const section=document.createElement("section");section.className="register-section "+role;const h=document.createElement("h3");h.textContent=label;const grid=document.createElement("div");grid.className="register-grid";for(const [name,desc,dest,icon] of items){const card=document.createElement(dest?"a":"div");card.className="register-card";if(dest){card.href=boardOrigin+"/?view="+dest;card.rel="noopener";}else card.setAttribute("aria-disabled","true");card.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[icon]+'</svg>';const title=document.createElement("strong");title.textContent=name;const small=document.createElement("small");small.textContent=desc;card.append(title,small);grid.append(card);}section.append(h,grid);panel.append(section);}
+  const own=document.createElement("a");own.href=boardOrigin+"/?view=account";own.textContent="내 등록글 관리 ›";panel.append(own);
+  const cafe=document.createElement("button");cafe.type="button";cafe.textContent="기존 네이버 카페 게시판 ›";cafe.onclick=()=>navigate("write");panel.append(cafe);
+  const note=document.createElement("p");note.textContent="로그인 및 회원 유형에 따라 이용할 수 있는 기능이 구분됩니다. 구인 등록과 채용관리는 승인된 벤더사만 이용 가능합니다.";panel.append(note);
+ }
  function renderPanel(next){
   panel.replaceChildren();const heading=document.createElement("h2");heading.textContent=titles[next];panel.append(heading);
   const p=document.createElement("p");
   const boardLink=(label,view,primary=false)=>{
    const a=document.createElement("a");a.href="https://kutakmon-board.chaoswe.workers.dev/?view="+view;a.textContent=label+" ›";a.rel="noopener";if(primary)a.className="board-primary";panel.append(a);
   };
-  if(next==="benefits"){renderBenefits();}
+  if(next==="register"){heading.remove();renderRegister();}
+  else if(next==="benefits"){renderBenefits();}
    else if(next==="match"){renderMatchPanel();}
    else if(next==="alerts"){renderAlertPanel();}
   else if(next==="favorite"||next==="favorite-settings"){
@@ -1481,7 +1533,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
    const btn=(label,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=fn;panel.append(b);};
    btn("관심지역 설정",()=>navigate("favorite-settings"));
     btn("관심지역 일자리 보기",()=>navigate("favorite"));
-    btn("구인·구직 글 등록",()=>navigate("write"));
+    btn("등록·지원",()=>navigate("register"));
    if(favorite)btn("관심 지역 해제",()=>{favorite="";try{localStorage.removeItem("quickflex-favorite");}catch{}renderPanel("account");renderJobs();updateAlertUI();});
    if(!install.hidden)btn("쿠택몬 앱 설치",()=>$("pwaInstallButton").click());
    btn("사이트 주소 복사",()=>copyJobSite());
@@ -1493,7 +1545,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
   cancelSectionScroll();
   if(next==="home"&&!back)history=[];else if(next!==view&&!back)history.push(view);
   view=next;document.body.dataset.liveView=next;
-  const isHome=next==="home",isMap=next==="map",isFavorite=next==="favorite"&&validFavorite(),isList=next==="recruitment"||next==="jobseeker"||isFavorite,isPanel=next==="benefits"||next==="match"||next==="write"||next==="account"||next==="alerts"||next==="favorite-settings"||(next==="favorite"&&!isFavorite);
+  const isHome=next==="home",isMap=next==="map",isFavorite=next==="favorite"&&validFavorite(),isList=next==="recruitment"||next==="jobseeker"||isFavorite,isPanel=next==="register"||next==="benefits"||next==="match"||next==="write"||next==="account"||next==="alerts"||next==="favorite-settings"||(next==="favorite"&&!isFavorite);
   $("jobTopActions").hidden=!(isList||isMap);$("jobFavoriteOpen").hidden=isFavorite;$("jobTopActions").style.gridTemplateColumns=isFavorite?"1fr":"";$("favoriteQuick").hidden=!isFavorite;if(isFavorite){region=favorite;$("favoriteQuickName").textContent=favorite+" 관심지역 일자리";}
   home.hidden=!isHome;container.hidden=!(isMap||isList);panel.hidden=!isPanel;
   mapBox.hidden=isList;
@@ -1503,7 +1555,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
   $("pageBackBar").hidden=isHome;$("currentViewTitle").textContent=titles[next];
   const coupick=document.querySelector(".home-coupick");
   if(coupick)(isHome?home.querySelector(".home-heading"):$("pageBackBar")).append(coupick);
-  nav.querySelectorAll("[data-view]").forEach(b=>{const selected=b.dataset.view===(isMap?"home":["recruitment","jobseeker","favorite","favorite-settings","write"].includes(next)?"jobs":next==="alerts"?"home":next);b.classList.toggle("selected",selected);if(selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+  nav.querySelectorAll("[data-view]").forEach(b=>{const selected=b.dataset.view===(isMap?"home":["recruitment","jobseeker","favorite","favorite-settings"].includes(next)?"jobs":next==="write"?"register":next==="alerts"?"home":next);b.classList.toggle("selected",selected);if(selected)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   moveMap(isHome);
   if(isHome){$("homeInstallMount").append(install);home.after(help);}
   else{installParent.append(install);hero.after(help);}
@@ -1537,7 +1589,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
  home.querySelectorAll("[data-job-mode]").forEach(b=>b.addEventListener("click",()=>navigate("home",{mode:b.dataset.jobMode})));
  // Existing mode controls also update the app navigation consistently.
  refresh.querySelectorAll("[data-job-mode]").forEach(b=>{b.onclick=()=>navigate(view==="map"?"map":view==="favorite"?"favorite":b.dataset.jobMode,{mode:b.dataset.jobMode});});
- $("jobWriteOpen").onclick=()=>navigate("write");$("jobFavoriteOpen").onclick=()=>navigate("favorite");
+ $("jobWriteOpen").onclick=()=>navigate("register");$("jobFavoriteOpen").onclick=()=>navigate("favorite");
   $("favoriteQuickEdit").onclick=()=>navigate("favorite-settings");
  $("homeAlertOpen").onclick=$("favoriteAlertOpen").onclick=()=>navigate("alerts");
  window.addEventListener("pageshow",()=>{updateAlertUI();updateMatchUI();});
@@ -1547,7 +1599,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
  const statusCopy=()=>{const msg=$("refreshMessage").textContent, status=$("homeModeStatus");if($("refreshRequest").disabled||/실패|30초 후|조회 완료 후/.test(msg)){status.textContent=msg;status.hidden=false;}else if(!status.textContent.includes("전환")){status.textContent=msg;status.hidden=false;}};
  new MutationObserver(statusCopy).observe($("refreshMessage"),{childList:true,characterData:true,subtree:true});
  const updateHomeRefresh=()=>{const busy=$("refreshRequest").disabled; $("homeRefresh").disabled=busy; $("homeRefresh").setAttribute("aria-busy",String(busy)); $("homeRefreshLabel").textContent=busy?"최신글 확인 중…":"최신글 불러오기";};new MutationObserver(updateHomeRefresh).observe($("refreshRequest"),{attributes:true,attributeFilter:["disabled"]});updateHomeRefresh();
- show("home");
+ show(new URL(location.href).searchParams.get("view")==="register"?"register":"home");
 })();
 
 </script>
