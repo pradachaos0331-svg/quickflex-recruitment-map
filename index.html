@@ -943,7 +943,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
   };
   if(next==="write"){
    p.textContent="쿠택몬에 직접 구인·구직글을 등록하거나 기존 네이버 카페를 이용할 수 있습니다.";panel.append(p);
-   boardLink("쿠택몬 직접 글 등록","write",true);
+   boardLink("구인·구직 글 올리기","write",true);
    boardLink("직접 등록 구인정보","recruitment");
    boardLink("직접 등록 구직정보","jobseeker");
    const cafeHeading=document.createElement("p");cafeHeading.textContent="기존 네이버 카페 게시판";panel.append(cafeHeading);
