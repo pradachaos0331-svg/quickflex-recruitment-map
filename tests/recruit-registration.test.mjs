@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import {onRequestPost} from '../functions/api/recruit/publish.js';
+import {onRequestGet} from '../functions/api/naver/[action].js';
+const HOST='https://recruit-posting-test.pages.dev', sid='a'.repeat(64), secret='fake-test-key-only-01234567890123456789', token='fake-test-token-only';
+const enc=new TextEncoder();
+const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(sid))),x=>x.toString(16).padStart(2,'0')).join('');
+const key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',enc.encode(secret)),{name:'AES-GCM'},false,['encrypt']);
+const iv=crypto.getRandomValues(new Uint8Array(12));const encrypted=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(hash)},key,enc.encode(token)));
+const row={encrypted_token:btoa(String.fromCharCode(...iv,...encrypted))};
+let dbRow=row;
+const env={AUTH_DB:{prepare:()=>({bind:()=>({first:async()=>dbRow})})},SESSION_ENCRYPTION_KEY:secret,RECRUIT_PUBLISH_ENABLED:'true',NAVER_CLIENT_ID:'fake-client',NAVER_CLIENT_SECRET:'fake-client-secret'};
+let requests=[], profileMode='ok',outcomes=[];
+globalThis.fetch=async(url,options)=>{
+ requests.push({url,options});
+ assert.equal(options.headers.Authorization,'Bearer '+token);
+ if(url.endsWith('/v1/nid/me')){
+ if(profileMode==='network')throw Error('offline');
+ if(profileMode==='401')return Response.json({errorCode:'024'},{status:401});
+ return Response.json({resultcode:'00',response:{id:'fake-member'}});
+ }
+ assert.match(url,/^https:\/\/openapi\.naver\.com\/v1\/cafe\/(31353120\/menu\/11|19801846\/menu\/125)\/articles$/);
+ const outcome=outcomes.shift()??'ok';
+ if(outcome==='network')throw Error('uncertain');
+ if(outcome==='scope')return Response.json({errorCode:'024',errorMessage:'Scope Status Invalid : Authentication failed.'},{status:401});
+ if(outcome==='unknown')return Response.json({message:{status:200,result:{articleId:'bad'}}});
+ return Response.json({message:{status:200,result:{articleId:123456}}});
+};
+const sampleTitle='[TEST] 한글 + & 100%';
+const sampleContent='검증용 테스트\n<태그> & 100%';
+function form({confirm=false,cafes=['쿠택몬','택배종사자모임'],photos=[],agreement=true,body=sampleContent}={}){
+ const f=new FormData();
+ f.append('title',sampleTitle);f.append('body',body);
+ for(const c of cafes)f.append('cafe',c);
+ for(const k of ['region','count','qualifications','contact_phone','rest','assignment','shift','company_name','representative','business_address'])f.append(k,'테스트값');
+ if(agreement)f.append('agreement','yes');if(confirm)f.append('confirm','yes');
+ for(const p of photos)f.append('image',p,p.name);
+ return f;
+}
+async function call(f,options={}){
+ const req=new Request(HOST+'/api/recruit/publish',{method:'POST',body:f,headers:{Origin:options.origin??HOST,...(options.nocookie?{}:{Cookie:'__Host-recruit_session='+sid})}});
+ const res=await onRequestPost({request:req,env:{...env,...options.env}});return {status:res.status,data:await res.json()};
+}
+let tests=0;
+function check(label){tests++;console.log('PASS '+label);requests=[];profileMode='ok';outcomes=[];dbRow=row;}
+let r=await call(form());assert.equal(r.data.mode,'validation-only');assert.equal(r.data.naverProfileVerified,true);assert.equal(r.data.cafeWriteVerified,false);assert.equal(requests.length,1);check('validation calls profile only, no cafe write');
+r=await call(form({confirm:true}),{env:{RECRUIT_PUBLISH_ENABLED:'false'}});assert.equal(r.data.publishingEnabled,false);assert.equal(requests.length,1);check('closed publishing flag does not post');
+r=await call(form({confirm:true,agreement:false}));assert.equal(r.status,400);assert.equal(requests.length,0);check('mandatory consent enforced');
+r=await call(form({confirm:true,cafes:['unknown']}));assert.equal(r.status,400);assert.equal(requests.length,0);check('unexpected cafe blocked');
+r=await call(form({confirm:true}),{origin:'https://example.invalid'});assert.equal(r.status,403);assert.equal(requests.length,0);check('foreign origin blocked');
+r=await call(form({confirm:true}),{nocookie:true});assert.equal(r.status,401);assert.equal(requests.length,0);check('missing session blocked');
+dbRow=null;r=await call(form({confirm:true}));assert.equal(r.status,401);assert.equal(requests.length,0);check('expired session blocked');
+profileMode='401';r=await call(form({confirm:true}));assert.equal(r.data.error,'naver_token_rejected');assert.equal(requests.length,1);check('invalid upstream token blocked before posting');
+profileMode='network';r=await call(form({confirm:true}));assert.equal(r.data.error,'naver_profile_unavailable');assert.equal(requests.length,1);check('unavailable profile blocked before posting');
+r=await call(form({confirm:true}));assert.equal(r.data.results.length,2);assert.equal(r.data.results[0].articleId,'123456');assert.match(r.data.results[1].articleUrl,/19801846\/articles\/123456$/);for(const {options} of requests.slice(1)){assert.ok(options.body instanceof URLSearchParams);assert.equal(options.body.get('subject'),sampleTitle);assert.ok(options.body.get('content').startsWith('검증용 테스트<br>&lt;태그&gt; &amp; 100%'));}assert.match(requests[1].options.body.get('content'),/모집지역/);assert.match(requests[2].options.body.get('content'),/https:\/\/cafe.naver.com\/number114/);assert.ok(!requests[2].options.body.get('content').includes('모집지역'));check('text encoding, separate subject, two cafe footer and URLs');
+const photo1=new File(['abc'],'one.png',{type:'image/png'}),photo2=new File(['abc'],'two.jpg',{type:'image/jpeg'});
+r=await call(form({confirm:true,photos:[photo1,photo2]}));assert.equal(r.data.results[0].status,'success');for(const {options} of requests.slice(1)){assert.ok(options.body instanceof FormData);assert.equal(decodeURIComponent(options.body.get('subject')),sampleTitle);const html=decodeURIComponent(options.body.get('content'));assert.ok(html.indexOf('<img src="#0"')>0);assert.ok(html.indexOf('<img src="#1"')>html.indexOf('<img src="#0"'));assert.equal(options.body.getAll('image').length,2);assert.ok(html.indexOf('<img src="#1"')<html.lastIndexOf('쿠택몬')||html.indexOf('<img src="#1"')<html.indexOf('화물인'));}check('photo multipart encoding, repeat images, footer order');
+r=await call(form({confirm:true,photos:[new File([],'empty.png',{type:'image/png'})]}));assert.equal(r.status,400);assert.equal(requests.length,0);check('empty image blocked');
+r=await call(form({confirm:true,cafes:['택배종사자모임'],agreement:false}));assert.equal(r.data.results.length,1);assert.equal(requests.length,2);check('delivery community single cafe independent');
+outcomes=['scope','scope'];r=await call(form({confirm:true}));assert.deepEqual(r.data.results.map(x=>[x.status,x.errorCode]),[['failed','024'],['failed','024']]);assert.ok(r.data.results.every(x=>x.articleUrl===null));check('scope failure distinct from success, no link');
+outcomes=['ok','network'];r=await call(form({confirm:true}));assert.deepEqual(r.data.results.map(x=>x.status),['success','unknown']);assert.equal(requests.length,3);check('partial and uncertain results, no automatic retry');
+outcomes=['unknown'];r=await call(form({confirm:true,cafes:['쿠택몬']}));assert.equal(r.data.results[0].status,'unknown');assert.equal(r.data.results[0].articleUrl,null);check('malformed article id no false success');
+const sessionReq=new Request(HOST+'/api/naver/session',{headers:{Cookie:'__Host-recruit_session='+sid}});
+let res=await onRequestGet({request:sessionReq,env,params:{action:'session'}});assert.deepEqual(await res.json(),{authenticated:true,publishingEnabled:true});check('session reports actual publishing flag');
+for(const query of ['','?reauth=1']){
+ res=await onRequestGet({request:new Request(HOST+'/api/naver/login'+query),env,params:{action:'login'}});
+ const u=new URL(res.headers.get('Location'));assert.equal(u.searchParams.get('redirect_uri'),HOST+'/api/naver/callback');
+ assert.equal(u.searchParams.get('auth_type'),query?'reauthenticate':null);
+ assert.ok(/^[a-f0-9]{64}$/.test(u.searchParams.get('state')));
+}
+check('login host, callback and optional secure reauthentication unchanged');
+console.log(tests+' tests passed; all network calls simulated');
