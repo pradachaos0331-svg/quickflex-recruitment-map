@@ -1305,6 +1305,27 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
  }
  function renderAlertPanel(){
   const secure=document.createElement("a");secure.className="board-primary unified-private";secure.href="https://kutakmon-board.chaoswe.workers.dev/?view=notifications";secure.innerHTML='<strong>지원·채용 알림 ›</strong><small>입사지원 · 채용 제안 · 면접 · 채용 결과 (회원 로그인)</small>';panel.append(secure);
+  const deviceTest=document.createElement("section");deviceTest.className="unified-alert-section";
+  deviceTest.innerHTML='<h3>휴대폰 알림 테스트</h3><p>이 기기의 알림 권한·소리·진동을 확인합니다. 실제 채용 푸시는 아직 연결되지 않았습니다.</p><div class="alert-toolbar"><button type="button" id="deviceNotificationTest">테스트 알림 울리기</button></div><p id="deviceNotificationStatus" role="status" aria-live="polite"></p>';
+  panel.append(deviceTest);
+  const testButton=deviceTest.querySelector("#deviceNotificationTest"),testStatus=deviceTest.querySelector("#deviceNotificationStatus");
+  testButton.onclick=async()=>{
+   if(testButton.disabled)return;
+   testButton.disabled=true;
+   try{
+    if(!window.isSecureContext||!("Notification" in window)||!("serviceWorker" in navigator)){testStatus.textContent="이 브라우저는 시스템 알림을 지원하지 않습니다. 설치한 쿠택몬 앱 또는 휴대폰 Chrome에서 열어 주세요.";return;}
+    if(Notification.permission==="denied"){testStatus.textContent="알림이 차단되어 있습니다. 휴대폰 앱/브라우저 알림 설정에서 허용한 뒤 다시 눌러 주세요.";return;}
+    // Request permission directly from this click; no auto-subscription or background send.
+    const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
+    if(permission!=="granted"){testStatus.textContent=permission==="denied"?"알림 권한이 차단되었습니다. 설정에서 허용해 주세요.":"알림을 허용한 뒤 다시 테스트해 주세요.";return;}
+    let timer;
+    const registration=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("앱 알림 준비가 지연되고 있습니다. 페이지를 새로고침한 후 다시 시도해 주세요.")),8000);})]).finally(()=>clearTimeout(timer));
+    if(typeof registration.showNotification!=="function"){testStatus.textContent="이 브라우저에서 휴대폰 알림을 표시할 수 없습니다.";return;}
+    await registration.showNotification("쿠택몬 · 테스트 알림",{body:"쿠택몬 휴대폰 알림 테스트입니다. 실제 채용 알림이 아닙니다.",icon:"/icon.svg",lang:"ko",tag:"kutakmon-device-test",renotify:true,silent:false,vibrate:[200,100,200]});
+    testStatus.textContent="테스트 알림 표시 요청 완료! 휴대폰 상단 알림창과 소리·진동을 확인해 주세요. 소리는 기기의 알림 설정에 따릅니다.";
+   }catch(error){testStatus.textContent=error?.message?.startsWith("앱 알림 준비")?error.message:"알림을 표시하지 못했습니다. 휴대폰 앱 알림 설정을 확인하고 다시 시도해 주세요.";}
+   finally{testButton.disabled=false;}
+  };
   const matchSection=document.createElement("section");matchSection.className="unified-alert-section";matchSection.innerHTML='<h3>맞춤 매칭 알림</h3><p id="unifiedMatchCount" role="status"></p><div class="alert-toolbar"><button id="unifiedMatchSettings" type="button">매칭 조건 설정</button><button id="unifiedMatchRead" type="button">모두 읽음</button></div><div id="unifiedMatchItems"></div>';panel.append(matchSection);$("unifiedMatchSettings").onclick=()=>navigate("match");renderUnifiedMatch();
   const header=document.createElement("h3");header.textContent="관심지역 새 글 알림";panel.append(header);
   const p=document.createElement("p");p.textContent=validFavorite()?favorite+" · 사이트를 접속하면 신규 일자리가 자동 갱신됩니다. 휴대폰 푸시 알림은 아직 제공하지 않습니다.":"관심지역을 먼저 설정하면 해당 지역의 새 글을 한곳에서 확인할 수 있습니다.";panel.append(p);
