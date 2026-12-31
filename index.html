@@ -1326,6 +1326,45 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
    }catch(error){testStatus.textContent=error?.message?.startsWith("앱 알림 준비")?error.message:"알림을 표시하지 못했습니다. 휴대폰 앱 알림 설정을 확인하고 다시 시도해 주세요.";}
    finally{testButton.disabled=false;}
   };
+
+  const serverTest=document.createElement("section");serverTest.className="unified-alert-section";
+  serverTest.innerHTML='<h3>서버 푸시 알림 테스트</h3><p>Android Chrome 및 설치 앱에서 테스트합니다. 버튼을 누른 뒤 6초 안에 앱을 닫거나 화면을 잠가 보세요. 아직 실제 채용 알림 구독은 아닙니다.</p><div class="alert-toolbar"><button type="button" id="serverPushTest" disabled>서버 푸시 준비 중…</button><button type="button" id="serverPushOff" disabled>테스트 구독 해제</button></div><p id="serverPushStatus" role="status" aria-live="polite"></p>';
+  panel.append(serverTest);
+  const serverButton=serverTest.querySelector("#serverPushTest"),offButton=serverTest.querySelector("#serverPushOff"),serverStatus=serverTest.querySelector("#serverPushStatus");
+  const pushBase="https://kutakmon-board.chaoswe.workers.dev/api/push-test/";
+  let serverRegistration=null,serverPublicKey=null,receipt=null;
+  const pushApi=async(path,data)=>{const res=await fetch(pushBase+path,{credentials:"omit",cache:"no-store",...(data?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}:{})});const result=await res.json().catch(()=>null);if(!res.ok||!result?.ok)throw Error(result?.error||"서버에 연결하지 못했습니다. 잠시 후 다시 확인해 주세요.");return result;};
+  const pause=ms=>new Promise(r=>setTimeout(r,ms));
+  const decodeKey=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+  const workerReady=worker=>new Promise(resolve=>{if(!worker){resolve(false);return;}const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();resolve(false);},350);channel.port1.onmessage=e=>{clearTimeout(timer);channel.port1.close();resolve(e.data==="ready");};worker.postMessage("kutakmon-push-test-ready",[channel.port2]);});
+  async function prepareServerPush(){
+   try{
+    if(!window.isSecureContext||!("Notification" in window)||!("serviceWorker" in navigator)||!("PushManager" in window)){serverStatus.textContent="이 기기는 웹 푸시를 지원하지 않습니다. Android Chrome 또는 설치 앱에서 확인해 주세요.";return;}
+    const key=await pushApi("key");serverPublicKey=decodeKey(key.publicKey);if(serverPublicKey.length!==65||serverPublicKey[0]!==4)throw Error("서버 알림 키가 올바르지 않습니다.");
+    serverRegistration=await navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"});await serverRegistration.update().catch(()=>{});
+    let ready=false;for(let i=0;i<15&&!ready;i++){ready=await workerReady(serverRegistration.active);if(!ready)await pause(250);}
+    if(!ready)throw Error("새 알림 기능을 준비 중입니다. 새로고침 후 다시 확인해 주세요.");
+    serverButton.disabled=false;serverButton.textContent="6초 후 서버 푸시 보내기";offButton.disabled=!(await serverRegistration.pushManager.getSubscription());
+   }catch(e){serverStatus.textContent=e.message||"서버 푸시 준비 실패";serverButton.textContent="서버 푸시 준비 다시 시도";serverButton.disabled=false;}
+  }
+  serverButton.onclick=async()=>{
+   if(serverButton.disabled)return;
+   if(!serverRegistration||!serverPublicKey||serverButton.textContent.includes("다시 시도")){serverButton.disabled=true;serverButton.textContent="서버 푸시 준비 중…";await prepareServerPush();return;}
+   serverButton.disabled=true;offButton.disabled=true;
+   try{
+    const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();if(permission!=="granted")throw Error("휴대폰 알림 권한을 허용해 주세요.");
+    let sub=await serverRegistration.pushManager.getSubscription();
+    if(sub){const existing=new Uint8Array(sub.options.applicationServerKey||[]);if(existing.length!==serverPublicKey.length||existing.some((v,i)=>v!==serverPublicKey[i]))throw Error("기존 구독 키가 다릅니다. 테스트 구독 해제 후 다시 시도해 주세요.");}
+    else sub=await serverRegistration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:serverPublicKey});
+    const job=await pushApi("send",{endpoint:sub.endpoint});receipt=job.receipt;
+    serverStatus.textContent="서버 발송 예약 완료. 지금 화면을 잠그거나 앱을 닫아도 됩니다. 약 6초 후 테스트 알림을 확인해 주세요.";
+    for(let i=0;i<8;i++){await pause(2500);const st=await pushApi("status",{receipt});if(st.result==="queued")continue;serverStatus.textContent=st.result==="accepted"?"푸시 제공업체가 발송을 접수했습니다. 실제 휴대폰 알림 수신을 확인해 주세요.":st.result==="expired"?"구독이 만료되었습니다. 테스트 구독 해제 후 다시 시도해 주세요.":"서버 발송 실패 ("+st.result+"). 잠시 후 다시 시도해 주세요.";return;}
+    serverStatus.textContent="발송 완료 여부를 아직 확인하지 못했습니다. 휴대폰 알림창을 확인해 주세요.";
+   }catch(e){serverStatus.textContent=e.message||"서버 푸시를 요청하지 못했습니다.";}
+   finally{serverButton.disabled=false;offButton.disabled=!(await serverRegistration.pushManager.getSubscription().catch(()=>null));}
+  };
+  offButton.onclick=async()=>{offButton.disabled=true;serverButton.disabled=true;try{const sub=await serverRegistration.pushManager.getSubscription();if(sub)await sub.unsubscribe();serverStatus.textContent="이 기기의 테스트 구독을 해제했습니다.";}catch{serverStatus.textContent="구독을 해제하지 못했습니다. 다시 시도해 주세요.";}finally{serverButton.disabled=false;offButton.disabled=!(await serverRegistration.pushManager.getSubscription().catch(()=>null));}};
+  prepareServerPush();
   const matchSection=document.createElement("section");matchSection.className="unified-alert-section";matchSection.innerHTML='<h3>맞춤 매칭 알림</h3><p id="unifiedMatchCount" role="status"></p><div class="alert-toolbar"><button id="unifiedMatchSettings" type="button">매칭 조건 설정</button><button id="unifiedMatchRead" type="button">모두 읽음</button></div><div id="unifiedMatchItems"></div>';panel.append(matchSection);$("unifiedMatchSettings").onclick=()=>navigate("match");renderUnifiedMatch();
   const header=document.createElement("h3");header.textContent="관심지역 새 글 알림";panel.append(header);
   const p=document.createElement("p");p.textContent=validFavorite()?favorite+" · 사이트를 접속하면 신규 일자리가 자동 갱신됩니다. 휴대폰 푸시 알림은 아직 제공하지 않습니다.":"관심지역을 먼저 설정하면 해당 지역의 새 글을 한곳에서 확인할 수 있습니다.";panel.append(p);
