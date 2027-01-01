@@ -1573,14 +1573,14 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
     ["내 지원 내역","지원 및 채용 현황","applications","list"]]],
    ["벤더사 회원","vendor",[
     ["구인글 등록","쿠택몬 직접 등록","write-recruitment","write"],
-    ["통합글 등록","네이버 카페 연동 검증 중",null,"files"],
+    ["통합글 등록","네이버 카페 2곳에 한 번에 등록","naver-recruit","files"],
     ["채용 제안","구직 기사 찾기","proposals","people"],
     ["채용관리","지원자·면접·채용 관리","hiring","manage"]]]];
-  for(const [label,role,items] of groups){const section=document.createElement("section");section.className="register-section "+role;const h=document.createElement("h3");h.textContent=label;const grid=document.createElement("div");grid.className="register-grid";for(const [name,desc,dest,icon] of items){const card=document.createElement(dest?"a":"div");card.className="register-card";if(dest){card.href=boardOrigin+"/?view="+dest;card.rel="noopener";}else card.setAttribute("aria-disabled","true");card.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[icon]+'</svg>';const title=document.createElement("strong");title.textContent=name;const small=document.createElement("small");small.textContent=desc;card.append(title,small);grid.append(card);}section.append(h,grid);panel.append(section);}
+  for(const [label,role,items] of groups){const section=document.createElement("section");section.className="register-section "+role;const h=document.createElement("h3");h.textContent=label;const grid=document.createElement("div");grid.className="register-grid";for(const [name,desc,dest,icon] of items){const card=document.createElement(dest?"a":"div");card.className="register-card";if(dest){card.href=dest==="naver-recruit"?"https://recruit-posting-test.pages.dev/recruit":boardOrigin+"/?view="+dest;card.rel="noopener";}else card.setAttribute("aria-disabled","true");card.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[icon]+'</svg>';const title=document.createElement("strong");title.textContent=name;const small=document.createElement("small");small.textContent=desc;card.append(title,small);grid.append(card);}section.append(h,grid);panel.append(section);}
   const own=document.createElement("a");own.href=boardOrigin+"/?view=account";own.textContent="내 등록글 관리 ›";panel.append(own);
   const cafe=document.createElement("button");cafe.type="button";cafe.textContent="기존 네이버 카페 게시판 ›";cafe.onclick=()=>navigate("write");panel.append(cafe);
   const alertButton=document.createElement("button");alertButton.type="button";alertButton.textContent="통합 알림센터 ›";alertButton.onclick=()=>navigate("alerts");panel.append(alertButton);
-  const note=document.createElement("p");note.textContent="로그인 및 회원 유형에 따라 이용할 수 있는 기능이 구분됩니다. 구인 등록과 채용관리는 승인된 벤더사만 이용 가능합니다.";panel.append(note);
+  const note=document.createElement("p");note.textContent="쿠택몬 직접 구인 등록과 채용관리는 승인된 벤더사만 이용 가능합니다. 통합글 등록은 별도 네이버 로그인과 각 카페의 글쓰기 권한이 필요합니다.";panel.append(note);
  }
  function renderPanel(next){
   panel.replaceChildren();const heading=document.createElement("h2");heading.textContent=titles[next];panel.append(heading);
