@@ -23,7 +23,8 @@ const cafeBody=(cafe,body)=>cafe==="택배종사자모임"?stripTaxFooter(body):
 const cafeFooter=(cafe,kutak)=>cafe==="쿠택몬"?kutak:taxFooter;
 const adBody=body=>body||"자세한 모집 내용은 첨부 이미지를 확인해 주세요.";
 const bodyText=(body,footer)=>[adBody(body),footer].filter(Boolean).join('\n\n');
-function contentHtml(body,footer,files){const esc=t=>escapeHtml(t).replace(/\r?\n/g,'<br>');const footerHtml=footer===taxFooter?taxLinks.map(([name,url])=>esc(name)+` : <a href='${escapeHtml(url)}'>${escapeHtml(url)}</a>`).join('<br>')+'<br><br>'+esc(taxKeywords):footer?esc(footer):'';return [esc(adBody(body)),files.map((_,i)=>`<img src='#${i}' />`).join('<br>'),footerHtml].filter(Boolean).join('<br><br>');}
+// Cafe renders multipart image attachments above the text itself. Do not emit blog-style #0 placeholders: they appeared as broken duplicate images on both live cafes.
+function contentHtml(body,footer){const esc=t=>escapeHtml(t).replace(/\r?\n/g,'<br>');const footerHtml=footer===taxFooter?taxLinks.map(([name,url])=>esc(name)+` : <a href='${escapeHtml(url)}'>${escapeHtml(url)}</a>`).join('<br>')+'<br><br>'+esc(taxKeywords):footer?esc(footer):'';return [esc(adBody(body)),footerHtml].filter(Boolean).join('<br><br>');}
 export async function onRequestPost({request,env}){
  if(new URL(request.url).origin!==HOST||request.headers.get("Origin")!==HOST)return json({error:"forbidden"},403);
  if(!configured(env))return json({error:"configuration"},503);
@@ -45,7 +46,7 @@ export async function onRequestPost({request,env}){
  const results=[];
  for(const cafe of cafes){
  try{
- const content=contentHtml(cafeBody(cafe,body),cafeFooter(cafe,kutak),files);
+ const content=contentHtml(cafeBody(cafe,body),cafeFooter(cafe,kutak));
  // NAVER cafe legacy API expects UTF-8 percent-encoded text inside the outer form encoding.
  // The URLSearchParams wrapper encodes percent signs a second time (ASCII-safe for MS949).
  // Multipart preserves the encoded text fields as-is, with repeated image fields.
