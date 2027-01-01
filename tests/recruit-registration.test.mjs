@@ -69,6 +69,18 @@ for(const {options} of requests.slice(1)){
  assert.ok(decodeURIComponent(parsed.get('content')).startsWith('검증용 테스트<br>&lt;태그&gt; &amp; 100%'));
 }
 assert.match(decodeURIComponent(requests[1].options.body.get('content')),/모집지역/);assert.match(decodeURIComponent(requests[2].options.body.get('content')),/https:\/\/cafe.naver.com\/number114/);assert.ok(!decodeURIComponent(requests[2].options.body.get('content')).includes('모집지역'));check('double URL encoding on wire, Korean title/body, special characters, separate cafe footer and URLs');
+r=await call(form({confirm:true}));
+const [kutakHtml,taxHtml]=requests.slice(1).map(({options})=>decodeURIComponent(options.body.get('content')));
+assert.ok(!kutakHtml.includes("font-size:15px")&&!kutakHtml.includes("#087fcb"));
+assert.ok(taxHtml.startsWith("검증용 테스트<br>&lt;태그&gt; &amp; 100%<br><br><span style='font-size:15px;line-height:26px'>"));
+const links=[...taxHtml.matchAll(/<a href='([^']+)' style='font-size:15px;color:#087fcb'>([^<]+)<\/a>/g)];
+assert.equal(links.length,4);
+assert.deepEqual(links.map(x=>x[1]),['https://cafe.naver.com/number114','https://cafe.naver.com/gullivertravel','https://cafe.naver.com/onetonman','https://cafe.naver.com/01027922699']);
+assert.ok(links.every(x=>x[1]===x[2]));
+assert.ok(taxHtml.endsWith('쿠팡기사카페, 택배계약</span>'));
+assert.equal((taxHtml.match(/<span style=/g)||[]).length,1);
+assert.ok(!taxHtml.includes('style="'));
+check('delivery-community-only footer font, line height, link color, single quotes and unchanged URLs');
 const photo1=new File(['abc'],'one.png',{type:'image/png'}),photo2=new File(['abc'],'two.jpg',{type:'image/jpeg'});
 for(const photos of [[photo1],[photo1,photo2],Array.from({length:10},(_,i)=>new File(['abc'],i+'.png',{type:'image/png'}))]){
  r=await call(form({confirm:true,photos}));assert.deepEqual(r.data.results.map(x=>x.status),['success','success']);
@@ -79,7 +91,7 @@ for(const photos of [[photo1],[photo1,photo2],Array.from({length:10},(_,i)=>new 
   assert.ok(html.startsWith('검증용 테스트<br>&lt;태그&gt; &amp; 100%<br><br>'));
   assert.doesNotMatch(html,/<img\b|src\s*=\s*['"]?#[0-9]/i);
   assert.deepEqual(options.body.getAll('image').map(f=>[f.name,f.type,f.size]),photos.map(f=>[f.name,f.type,f.size]));
-  assert.ok(i===0?html.includes('모집지역'):html.includes("화물인 : <a href='https://cafe.naver.com/number114'>"));
+  assert.ok(i===0?html.includes('모집지역'):html.includes("화물인 : <a href='https://cafe.naver.com/number114' style='font-size:15px;color:#087fcb'>"));
  }
  check('photo multipart '+photos.length+' attachments, no broken HTML placeholders, correct footer and order');
 }
@@ -95,7 +107,7 @@ outcomes=['ok','blocked'];r=await call(form({confirm:true}));assert.deepEqual(r.
 outcomes=['spam'];r=await call(form({confirm:true,cafes:['택배종사자모임']}));assert.equal(r.data.results[0].status,'unknown');assert.equal(r.data.results[0].errorCode,'AP005');assert.equal(requests.length,2);check('spam hold is uncertain and not retried');
 outcomes=['nested'];r=await call(form({confirm:true,cafes:['택배종사자모임']}));assert.equal(r.data.results[0].status,'unknown');assert.equal(r.data.results[0].http,403);assert.equal(r.data.results[0].errorCode,'999');assert.match(r.data.results[0].errorMessage,/상세 사유 확인용/);assert.ok(!JSON.stringify(r.data).includes(token));assert.equal(requests.length,2);check('documented nested error.msg retained; token redacted; no retry');
 for(const outcome of ['nonjson','nulljson']){requests=[];outcomes=[outcome];r=await call(form({confirm:true,cafes:['택배종사자모임']}));assert.equal(r.data.results[0].status,'unknown');assert.equal(r.data.results[0].http,403);assert.equal(r.data.results[0].articleUrl,null);assert.equal(requests.length,2);assert.ok(!JSON.stringify(r.data).includes('<html>'));}check('invalid provider payload retains HTTP status, not raw body; no retry');
-r=await call(form({confirm:true,cafes:['택배종사자모임']}));const wireNow=requests[1].options.body.toString(),encodedFields=new URLSearchParams(wireNow),decodedTitle=decodeURIComponent(encodedFields.get('subject')),decodedBody=decodeURIComponent(encodedFields.get('content'));const oldWire=new URLSearchParams({subject:decodedTitle,content:decodedBody}).toString();assert.notEqual(oldWire,wireNow);assert.ok(wireNow.length>oldWire.length);assert.equal(decodedTitle,sampleTitle);assert.equal((decodedBody.match(/<a href=/g)||[]).length,4);assert.equal((decodedBody.match(/<a href='https:\/\/cafe\.naver\.com\/[^']+'>/g)||[]).length,4);assert.ok(!decodedBody.includes('<a href="'));assert.ok(decodedBody.startsWith('검증용 테스트'));const expected=new URLSearchParams({subject:encodeURIComponent(sampleTitle),content:encodeURIComponent(decodedBody)}).toString();assert.equal(wireNow,expected);console.log('INFO synthetic first single encoding bytes='+oldWire.length+'; current double encoding bytes='+wireNow.length);check('offline original-vs-current wire comparison; 4 links and title/body intact');
+r=await call(form({confirm:true,cafes:['택배종사자모임']}));const wireNow=requests[1].options.body.toString(),encodedFields=new URLSearchParams(wireNow),decodedTitle=decodeURIComponent(encodedFields.get('subject')),decodedBody=decodeURIComponent(encodedFields.get('content'));const oldWire=new URLSearchParams({subject:decodedTitle,content:decodedBody}).toString();assert.notEqual(oldWire,wireNow);assert.ok(wireNow.length>oldWire.length);assert.equal(decodedTitle,sampleTitle);assert.equal((decodedBody.match(/<a href=/g)||[]).length,4);assert.equal((decodedBody.match(/<a href='https:\/\/cafe\.naver\.com\/[^']+' style='font-size:15px;color:#087fcb'>/g)||[]).length,4);assert.ok(!decodedBody.includes('<a href="'));assert.ok(decodedBody.startsWith('검증용 테스트'));const expected=new URLSearchParams({subject:encodeURIComponent(sampleTitle),content:encodeURIComponent(decodedBody)}).toString();assert.equal(wireNow,expected);console.log('INFO synthetic first single encoding bytes='+oldWire.length+'; current double encoding bytes='+wireNow.length);check('offline original-vs-current wire comparison; 4 links and title/body intact');
 const sessionReq=new Request(HOST+'/api/naver/session',{headers:{Cookie:'__Host-recruit_session='+sid}});
 let res=await onRequestGet({request:sessionReq,env,params:{action:'session'}});const state=await res.json();assert.equal(state.authenticated,true);assert.equal(state.publishingEnabled,true);assert.equal(state.remembered,false);assert.match(state.sessionTag,/^[a-f0-9]{64}$/);assert.equal(state.expiresAt,row.expires_at);check('session reports actual publishing flag');
 for(const query of ['','?reauth=1']){
