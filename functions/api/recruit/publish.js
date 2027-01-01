@@ -24,7 +24,16 @@ const cafeFooter=(cafe,kutak)=>cafe==="쿠택몬"?kutak:taxFooter;
 const adBody=body=>body||"자세한 모집 내용은 첨부 이미지를 확인해 주세요.";
 const bodyText=(body,footer)=>[adBody(body),footer].filter(Boolean).join('\n\n');
 // Cafe renders multipart image attachments above the text itself. Do not emit blog-style #0 placeholders: they appeared as broken duplicate images on both live cafes.
-function contentHtml(body,footer){const esc=t=>escapeHtml(t).replace(/\r?\n/g,'<br>');const footerHtml=footer===taxFooter?taxLinks.map(([name,url])=>esc(name)+` : <a href='${escapeHtml(url)}'>${escapeHtml(url)}</a>`).join('<br>')+'<br><br>'+esc(taxKeywords):footer?esc(footer):'';return [esc(adBody(body)),footerHtml].filter(Boolean).join('<br><br>');}
+// Match the original delivery-community mobile footer; leave ad text and the other cafe untouched.
+const taxFooterStyle='font-size:15px;line-height:26px';
+const taxLinkStyle='font-size:15px;color:#087fcb';
+function contentHtml(body,footer){
+ const esc=t=>escapeHtml(t).replace(/\r?\n/g,'<br>');
+ const footerHtml=footer===taxFooter
+  ? `<span style='${taxFooterStyle}'>`+taxLinks.map(([name,url])=>esc(name)+` : <a href='${escapeHtml(url)}' style='${taxLinkStyle}'>${escapeHtml(url)}</a>`).join('<br>')+'<br><br>'+esc(taxKeywords)+'</span>'
+  : footer?esc(footer):'';
+ return [esc(adBody(body)),footerHtml].filter(Boolean).join('<br><br>');
+}
 export async function onRequestPost({request,env}){
  if(new URL(request.url).origin!==HOST||request.headers.get("Origin")!==HOST)return json({error:"forbidden"},403);
  if(!configured(env))return json({error:"configuration"},503);
