@@ -1305,8 +1305,9 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
  }
  function renderAlertPanel(){
   const secure=document.createElement("a");secure.className="board-primary unified-private";secure.href="https://kutakmon-board.chaoswe.workers.dev/?view=notifications";secure.innerHTML='<strong>지원·채용 알림 ›</strong><small>입사지원 · 채용 제안 · 면접 · 채용 결과 (회원 로그인)</small>';panel.append(secure);
+  const pushSettings=document.createElement("a");pushSettings.className="board-primary unified-private";pushSettings.href="https://kutakmon-board.chaoswe.workers.dev/?view=account";pushSettings.innerHTML='<strong>휴대폰 자동 알림 설정 ›</strong><small>입사지원·채용 소식 · 회원 로그인 후 수신 설정 및 기기 연결</small>';panel.append(pushSettings);
   const deviceTest=document.createElement("section");deviceTest.className="unified-alert-section";
-  deviceTest.innerHTML='<h3>휴대폰 알림 테스트</h3><p>이 기기의 알림 권한·소리·진동을 확인합니다. 실제 채용 푸시는 아직 연결되지 않았습니다.</p><div class="alert-toolbar"><button type="button" id="deviceNotificationTest">테스트 알림 울리기</button></div><p id="deviceNotificationStatus" role="status" aria-live="polite"></p>';
+  deviceTest.innerHTML='<h3>휴대폰 알림 테스트</h3><p>이 기기의 알림 권한·소리·진동을 확인합니다. 실제 채용 알림은 위의 휴대폰 자동 알림 설정에서 연결하세요.</p><div class="alert-toolbar"><button type="button" id="deviceNotificationTest">테스트 알림 울리기</button></div><p id="deviceNotificationStatus" role="status" aria-live="polite"></p>';
   panel.append(deviceTest);
   const testButton=deviceTest.querySelector("#deviceNotificationTest"),testStatus=deviceTest.querySelector("#deviceNotificationStatus");
   testButton.onclick=async()=>{
@@ -1328,7 +1329,7 @@ async function shareJobSite(){if(navigator.share){try{await navigator.share({tit
   };
 
   const serverTest=document.createElement("section");serverTest.className="unified-alert-section";
-  serverTest.innerHTML='<h3>서버 푸시 알림 테스트</h3><p>Android Chrome 및 설치 앱에서 테스트합니다. 버튼을 누른 뒤 6초 안에 앱을 닫거나 화면을 잠가 보세요. 아직 실제 채용 알림 구독은 아닙니다.</p><div class="alert-toolbar"><button type="button" id="serverPushTest" disabled>서버 푸시 준비 중…</button><button type="button" id="serverPushOff" disabled>테스트 구독 해제</button></div><p id="serverPushStatus" role="status" aria-live="polite"></p>';
+  serverTest.innerHTML='<h3>서버 푸시 알림 테스트</h3><p>Android Chrome 및 설치 앱에서 테스트합니다. 버튼을 누른 뒤 6초 안에 앱을 닫거나 화면을 잠가 보세요. 이 테스트는 실제 채용 알림과 별개의 진단 기능입니다.</p><div class="alert-toolbar"><button type="button" id="serverPushTest" disabled>서버 푸시 준비 중…</button><button type="button" id="serverPushOff" disabled>테스트 구독 해제</button></div><p id="serverPushStatus" role="status" aria-live="polite"></p>';
   panel.append(serverTest);
   const serverButton=serverTest.querySelector("#serverPushTest"),offButton=serverTest.querySelector("#serverPushOff"),serverStatus=serverTest.querySelector("#serverPushStatus");
   const pushBase="https://kutakmon-board.chaoswe.workers.dev/api/push-test/";
